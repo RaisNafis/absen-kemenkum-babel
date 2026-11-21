@@ -64,6 +64,20 @@ fn default_active_status() -> String {
 // 2. FLOW ABSEN & ADMIN DTOs (Sesuai Flow di database/absensi-flow.txt)
 // ============================================================================
 
+/// Data ringkas absensi untuk daftar riwayat pegawai & admin (TANPA foto base64/payload berat)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AttendanceListItem {
+    pub id: u64,
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    pub jam_absen_masuk: Option<String>,
+    pub jam_absen_pulang: Option<String>,
+    pub employee_id: u64,
+    pub employee_name: Option<String>,
+    pub employee_username: Option<String>,
+    pub status_kehadiran: Option<String>,
+}
+
 /// Data detail absensi untuk riwayat pegawai & admin (termasuk foto)
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AttendanceDetail {

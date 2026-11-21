@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use rusqlite::{params, Connection, Result};
 use sha2::{Sha256, Digest};
-use crate::models::{AdminDashboardSummary, AttendanceDetail, Employee, UserProfile, User};
+use crate::models::{AdminDashboardSummary, AttendanceDetail, AttendanceListItem, Employee, UserProfile, User};
 
 /// Menghitung SHA-256 hash dari string kata sandi
 pub fn hash_password(password: &str) -> String {
@@ -319,8 +319,8 @@ pub fn get_dashboard_summary(date_filter: Option<&str>) -> Result<AdminDashboard
     })
 }
 
-/// Retrieve attendance records with employee details and calculated status
-pub fn get_attendance_list(date_filter: Option<&str>, search: Option<&str>) -> Result<Vec<AttendanceDetail>> {
+/// Retrieve attendance records (list DTO without heavy photo base64)
+pub fn get_attendance_list(date_filter: Option<&str>, search: Option<&str>) -> Result<Vec<AttendanceListItem>> {
     let conn = get_connection()?;
 
     let date_param = date_filter.filter(|d| !d.trim().is_empty());
@@ -332,8 +332,6 @@ pub fn get_attendance_list(date_filter: Option<&str>, search: Option<&str>) -> R
             a.createdAt, 
             a.jam_absen_masuk, 
             a.jam_absen_pulang, 
-            a.foto_absen_masuk, 
-            a.foto_absen_pulang, 
             a.employee_id,
             e.name,
             e.username
@@ -350,17 +348,83 @@ pub fn get_attendance_list(date_filter: Option<&str>, search: Option<&str>) -> R
         let created_at: String = row.get(1)?;
         let jam_absen_masuk: Option<String> = row.get(2)?;
         let jam_absen_pulang: Option<String> = row.get(3)?;
+        let employee_id: u64 = row.get(4)?;
+        let employee_name: Option<String> = row.get(5)?;
+        let employee_username: Option<String> = row.get(6)?;
+
+        // Calculate status kehadiran
+        let status_kehadiran = if let Some(ref masuk) = jam_absen_masuk {
+            let time_m = extract_time_str(masuk);
+            if let Some(t) = time_m {
+                if t.as_str() > "07:30" {
+                    "Telat Masuk".to_string()
+                } else if jam_absen_pulang.is_none() || jam_absen_pulang.as_deref() == Some("") || jam_absen_pulang.as_deref() == Some("-") {
+                    "Belum Pulang".to_string()
+                } else {
+                    "Hadir".to_string()
+                }
+            } else {
+                "Hadir".to_string()
+            }
+        } else {
+            "Tidak Hadir".to_string()
+        };
+
+        Ok(AttendanceListItem {
+            id,
+            created_at,
+            jam_absen_masuk,
+            jam_absen_pulang,
+            employee_id,
+            employee_name,
+            employee_username,
+            status_kehadiran: Some(status_kehadiran),
+        })
+    })?;
+
+    let mut list = Vec::new();
+    for row in rows {
+        list.push(row?);
+    }
+    Ok(list)
+}
+
+/// Retrieve single attendance detail with photos on demand
+pub fn get_attendance_detail(id: u64) -> Result<Option<AttendanceDetail>> {
+    let conn = get_connection()?;
+
+    let sql = "
+        SELECT 
+            a.id, 
+            a.createdAt, 
+            a.jam_absen_masuk, 
+            a.jam_absen_pulang, 
+            a.foto_absen_masuk, 
+            a.foto_absen_pulang, 
+            a.employee_id,
+            e.name,
+            e.username
+        FROM attendance a
+        JOIN employee e ON a.employee_id = e.id
+        WHERE a.id = ?1
+    ";
+
+    let mut stmt = conn.prepare(sql)?;
+    let mut rows = stmt.query_map(params![id], |row| {
+        let id: u64 = row.get(0)?;
+        let created_at: String = row.get(1)?;
+        let jam_absen_masuk: Option<String> = row.get(2)?;
+        let jam_absen_pulang: Option<String> = row.get(3)?;
         let foto_absen_masuk: Option<String> = row.get(4)?;
         let foto_absen_pulang: Option<String> = row.get(5)?;
         let employee_id: u64 = row.get(6)?;
         let employee_name: Option<String> = row.get(7)?;
         let employee_username: Option<String> = row.get(8)?;
 
-        // Calculate status kehadiran
         let status_kehadiran = if let Some(ref masuk) = jam_absen_masuk {
             let time_m = extract_time_str(masuk);
             if let Some(t) = time_m {
-                if t.as_str() > "08:00" {
+                if t.as_str() > "07:30" {
                     "Telat Masuk".to_string()
                 } else if jam_absen_pulang.is_none() || jam_absen_pulang.as_deref() == Some("") || jam_absen_pulang.as_deref() == Some("-") {
                     "Belum Pulang".to_string()
@@ -388,11 +452,11 @@ pub fn get_attendance_list(date_filter: Option<&str>, search: Option<&str>) -> R
         })
     })?;
 
-    let mut list = Vec::new();
-    for row in rows {
-        list.push(row?);
+    if let Some(first) = rows.next() {
+        Ok(Some(first?))
+    } else {
+        Ok(None)
     }
-    Ok(list)
 }
 
 /// Retrieve list of all employees

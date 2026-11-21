@@ -6,7 +6,7 @@ pub mod models;
 
 use commands::{
     create_employee, create_user, delete_attendance, delete_employee, delete_user, export_attendance_csv,
-    get_attendance_records, get_dashboard_summary, get_employee_list, get_user_list, greet, login,
+    get_attendance_detail, get_attendance_records, get_dashboard_summary, get_employee_list, get_user_list, greet, login,
     record_attendance, register, update_employee, update_user,
 };
 
@@ -20,6 +20,7 @@ pub fn run() {
             register,
             get_dashboard_summary,
             get_attendance_records,
+            get_attendance_detail,
             get_employee_list,
             create_employee,
             update_employee,

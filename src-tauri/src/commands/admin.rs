@@ -1,7 +1,7 @@
 //! Admin dashboard and attendance commands for Tauri IPC
 
 use crate::db;
-use crate::models::{AdminDashboardSummary, ApiResponse, AttendanceDetail, Employee, User};
+use crate::models::{AdminDashboardSummary, ApiResponse, AttendanceDetail, AttendanceListItem, Employee, User};
 
 /// Ambil ringkasan statistik kartu admin dashboard (bisa difilter tanggal YYYY-MM-DD)
 #[tauri::command]
@@ -14,15 +14,27 @@ pub async fn get_dashboard_summary(
     }
 }
 
-/// Ambil riwayat absensi semua pegawai dengan filter tanggal dan pencarian nama/username
+/// Ambil riwayat absensi semua pegawai dengan filter tanggal dan pencarian nama/username (list DTO tanpa foto)
 #[tauri::command]
 pub async fn get_attendance_records(
     date: Option<String>,
     search: Option<String>,
-) -> Result<ApiResponse<Vec<AttendanceDetail>>, String> {
+) -> Result<ApiResponse<Vec<AttendanceListItem>>, String> {
     match db::get_attendance_list(date.as_deref(), search.as_deref()) {
         Ok(records) => Ok(ApiResponse::success(records, "Berhasil memuat riwayat absensi")),
         Err(err) => Ok(ApiResponse::error(format!("Gagal memuat riwayat absensi: {}", err))),
+    }
+}
+
+/// Ambil rincian lengkap satu catatan absensi beserta foto on-demand untuk modal
+#[tauri::command]
+pub async fn get_attendance_detail(
+    id: u64,
+) -> Result<ApiResponse<AttendanceDetail>, String> {
+    match db::get_attendance_detail(id) {
+        Ok(Some(detail)) => Ok(ApiResponse::success(detail, "Berhasil memuat detail absensi")),
+        Ok(None) => Ok(ApiResponse::error("Data absensi tidak ditemukan")),
+        Err(err) => Ok(ApiResponse::error(format!("Gagal memuat detail absensi: {}", err))),
     }
 }
 
