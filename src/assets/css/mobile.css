@@ -1,0 +1,276 @@
+/* ==========================================================================
+   MOBILE RESPONSIVE STYLES - Aplikasi Absen Magang
+   Breakpoint utama: < 640px (mobile), < 768px (tablet kecil)
+   ========================================================================== */
+
+/* ── 1. LAYOUT DASHBOARD UTAMA ─────────────────────────────────────────── */
+@media (max-width: 639px) {
+  /* Dashboard container: hapus gap & padding luar, paksa full width */
+  #admin-dashboard {
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+
+  /* Sidebar: selalu collapsed & icon-only di mobile */
+  #sb {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: 60px !important;
+    min-width: 60px !important;
+    max-width: 60px !important;
+    z-index: 100 !important;
+    border-radius: 0 !important;
+    border-top: none !important;
+    border-bottom: none !important;
+    border-left: none !important;
+  }
+
+  /* Sembunyikan semua teks label sidebar di mobile */
+  #sb .sb-lbl,
+  #sb .sb-sect,
+  #sb .sidebar-user-name {
+    display: none !important;
+  }
+
+  /* Brand header lebih kecil */
+  #sb .brand-header {
+    height: 60px !important;
+    padding: 0 10px !important;
+    justify-content: center !important;
+  }
+
+  #sb .brand-header img {
+    width: 36px !important;
+    height: 36px !important;
+  }
+
+  /* Sidebar footer: hanya avatar + tombol logout */
+  #sb .foot {
+    padding: 10px 8px !important;
+    justify-content: center !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  /* Sidebar items: center icon */
+  #sb .sb-item {
+    padding: 10px 0 !important;
+    justify-content: center !important;
+    min-height: 44px !important;
+  }
+
+  /* Sidebar merged tab disembunyikan di mobile */
+  #sidebar-merged-tab {
+    display: none !important;
+  }
+
+  /* Main content: geser ke kanan setelah sidebar 60px */
+  .dashboard-main {
+    margin-left: 60px !important;
+    border-radius: 0 !important;
+    border-top: none !important;
+    border-bottom: none !important;
+    border-right: none !important;
+    width: calc(100vw - 60px) !important;
+    max-width: calc(100vw - 60px) !important;
+  }
+
+  /* Content area padding lebih kecil */
+  .dashboard-content-area {
+    padding: 16px 12px 100px 12px !important;
+    gap: 16px !important;
+  }
+
+  /* ── 2. STAT CARDS GRID ─────────────────────────────────────────────── */
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  .stat-card {
+    padding: 14px 12px !important;
+  }
+
+  .stat-value {
+    font-size: 1.75rem !important;
+  }
+
+  .stat-title {
+    font-size: 0.65rem !important;
+  }
+
+  .stat-icon-wrapper {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  /* ── 3. CHARTS LAYOUT ───────────────────────────────────────────────── */
+  .charts-row-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  /* Kurangi tinggi chart di mobile */
+  canvas {
+    max-height: 220px !important;
+  }
+
+  /* Chart card padding */
+  .chart-card,
+  [class*="chart-card"] {
+    padding: 16px 12px !important;
+  }
+
+  /* ── 4. TABEL RESPONSIVE ────────────────────────────────────────────── */
+  .table-responsive {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .modern-table {
+    min-width: 480px !important;
+  }
+
+  .table-floating-wrap {
+    overflow: hidden !important;
+  }
+
+  /* Header tabel lebih kecil */
+  .table-header-bar {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+
+  /* Search & filter wrap */
+  .table-filter-row,
+  .filter-controls,
+  [class*="filter-row"] {
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  /* Search input full width */
+  .table-search-input,
+  input[type="search"],
+  input[placeholder*="Cari"] {
+    width: 100% !important;
+  }
+
+  /* ── 5. EMPLOYEE ABSEN LAYOUT ───────────────────────────────────────── */
+  .absen-grid-layout {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  /* Kamera lebih kecil di mobile */
+  .camera-card-pure {
+    min-height: 220px !important;
+    max-height: 280px !important;
+    aspect-ratio: 4/3 !important;
+  }
+
+  /* ── 6. HEADER HERO (Sapaan + Jam) ─────────────────────────────────── */
+  .tab-header-hero {
+    flex-direction: column !important;
+    gap: 6px !important;
+    align-items: flex-start !important;
+  }
+
+  /* Jam digital lebih kecil */
+  .time-ticker-wrapper {
+    font-size: 0.8rem !important;
+  }
+
+  /* ── 7. ADMIN DASHBOARD REKAP CARDS ────────────────────────────────── */
+  .recent-table-section,
+  [class*="recent-section"] {
+    overflow-x: auto !important;
+  }
+
+  /* ── 8. MODAL ───────────────────────────────────────────────────────── */
+  .modal-card {
+    width: calc(100vw - 32px) !important;
+    max-width: calc(100vw - 32px) !important;
+    margin: 16px !important;
+    max-height: 90vh !important;
+    overflow-y: auto !important;
+  }
+
+  /* ── 9. AUTH / LOGIN ────────────────────────────────────────────────── */
+  /* Di mobile: sembunyikan sisi branding, hanya tampilkan form */
+  .auth-brand-side {
+    display: none !important;
+  }
+
+  .auth-form-side {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 24px 20px !important;
+  }
+
+  /* ── 10. BUTTONS GRUP ───────────────────────────────────────────────── */
+  .btn-group-row,
+  [class*="btn-row"] {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  /* Tombol export full width di mobile */
+  .btn-table-export {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
+  /* ── 11. PAGE SECTION PADDING ───────────────────────────────────────── */
+  .tab-content-section {
+    padding-bottom: 80px !important;
+  }
+
+  /* ── 12. RIWAYAT TABLE SECTION ──────────────────────────────────────── */
+  .riwayat-table-section,
+  #riwayat-table-section {
+    overflow: hidden !important;
+  }
+
+  /* ── 13. DETAIL MODAL FOTO ──────────────────────────────────────────── */
+  .detail-photo-grid,
+  [class*="photo-grid"] {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+}
+
+/* ── TABLET KECIL (640px - 767px) ────────────────────────────────────── */
+@media (min-width: 640px) and (max-width: 767px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  .charts-row-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .dashboard-content-area {
+    padding: 20px 16px 80px 16px !important;
+  }
+}
+
+/* ── TOUCH: Perbesar area tap ────────────────────────────────────────── */
+@media (pointer: coarse) {
+  .sb-item,
+  .btn-table-action,
+  .btn-absen-primary,
+  button {
+    min-height: 44px !important;
+  }
+
+  /* Scroll lebih halus di iOS */
+  .dashboard-main,
+  .table-responsive,
+  .modal-card {
+    -webkit-overflow-scrolling: touch;
+  }
+}

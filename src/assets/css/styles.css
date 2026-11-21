@@ -1,0 +1,1687 @@
+/* ==========================================================================
+   Sedulang Babel - Unified Minimal Stylesheet (Tailwind CSS Companion)
+   Semua visual utility menggunakan Tailwind CSS runtime di index.html.
+   Stylesheet ini HANYA mengelola reset browser, autofill, keyframes & dynamic tables.
+   ========================================================================== */
+
+/* 1. Global Reset & Scrollbar Suppression */
+*, *::before, *::after {
+  box-sizing: border-box;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+*::-webkit-scrollbar,
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #000000;
+  color: #FFFFFF;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Force Inter font universally across all elements */
+*, *::before, *::after, input, button, select, textarea, .modern-table, .swal2-popup, .modal-card {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+}
+
+/* 2. Chromium / Edge Autofill Fix (AMOLED Dark) */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #0E0E10 inset !important;
+  box-shadow: 0 0 0 1000px #0E0E10 inset !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  caret-color: #FFFFFF !important;
+  border: 1px solid #27272A !important;
+  outline: none !important;
+  transition: background-color 5000s ease-in-out 0s !important;
+}
+
+input:-webkit-autofill:hover {
+  border-color: #3F3F46 !important;
+}
+
+input:-webkit-autofill:focus,
+input:-webkit-autofill:focus-visible {
+  border-color: #52525B !important;
+  outline: none !important;
+  -webkit-box-shadow: 0 0 0 1000px #121214 inset !important;
+  box-shadow: 0 0 0 1000px #121214 inset !important;
+}
+
+input::-ms-reveal,
+input::-ms-clear {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* 3. Session Routing (Anti-flicker) */
+html.authenticated-session #auth-card,
+html.authenticated-session .auth-wrapper,
+html.authenticated-session .page-ambient-bg {
+  display: none !important;
+}
+
+html.authenticated-session #admin-dashboard {
+  display: flex !important;
+}
+
+/* 4. Sidebar Active Navigation Pill */
+.nav-item {
+  color: #A1A1AA;
+  transition: all 0.2s ease;
+}
+
+.nav-item svg {
+  stroke: #A1A1AA;
+  transition: stroke 0.2s ease;
+}
+
+.nav-item:hover:not(.active) {
+  background-color: rgba(255, 255, 255, 0.05);
+  color: #FFFFFF;
+}
+
+.nav-item:hover:not(.active) svg {
+  stroke: #FFFFFF;
+}
+
+.nav-item.active {
+  background-color: #18181B !important;
+  color: #FFFFFF !important;
+  border-color: #2E2E34 !important;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5) !important;
+}
+
+.nav-item.active svg {
+  stroke: #FFFFFF !important;
+}
+
+/* Light Mode Overrides for Navigation */
+html.light .nav-item {
+  color: #64748b;
+}
+
+html.light .nav-item svg {
+  stroke: #64748b;
+}
+
+html.light .nav-item:hover:not(.active) {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+html.light .nav-item:hover:not(.active) svg {
+  stroke: #0f172a;
+}
+
+html.light .nav-item.active {
+  background-color: #e4e4e7 !important;
+  color: #09090b !important;
+  border-color: #d4d4d8 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+}
+
+html.light .nav-item.active svg {
+  stroke: #09090b !important;
+}
+
+/* 5. Modal Backdrop & Card Transitions */
+.modal-backdrop.active {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+.modal-backdrop.active .modal-card {
+  transform: scale(1) !important;
+}
+
+/* 6. Dynamic Table Base & Action Buttons */
+.modern-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.modern-table th {
+  padding: 8px 16px;
+  background-color: #0C0C0E;
+  color: #A1A1AA;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  border-bottom: 1px solid #1E1E22;
+  white-space: nowrap;
+}
+
+.modern-table td {
+  padding: 8px 16px;
+  border-bottom: 1px solid #1E1E22;
+  color: #EDEDED;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+.modern-table tbody tr {
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.modern-table tbody tr:hover {
+  background-color: transparent !important;
+  opacity: 0.8 !important;
+}
+
+.modern-table tbody tr:hover td {
+  background-color: transparent !important;
+}
+
+.btn-table-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background-color: #121214;
+  border: 1px solid #27272A;
+  color: #EDEDED;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-table-action:hover {
+  background-color: #1A1A1E;
+  border-color: #3F3F46;
+  color: #FFFFFF;
+}
+
+.btn-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background-color: #121214;
+  border: 1px solid #27272A;
+  color: #A1A1AA;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-action-icon:hover {
+  background-color: #1A1A1E;
+  border-color: #3F3F46;
+  color: #FFFFFF;
+}
+
+/* Action Buttons: Detail (Eye), Edit, User (AMOLED Dark) */
+.btn-action-edit,
+.btn-edit-emp,
+.btn-edit-user,
+.btn-action-detail {
+  background-color: #121214 !important;
+  border: 1px solid #27272A !important;
+  color: #A1A1AA !important;
+  box-shadow: none !important;
+}
+
+.btn-action-edit:hover,
+.btn-edit-emp:hover,
+.btn-edit-user:hover,
+.btn-action-detail:hover {
+  background-color: #1A1A1E !important;
+  border-color: #3F3F46 !important;
+  color: #FFFFFF !important;
+  transform: translateY(-1px);
+}
+
+.btn-action-edit:active,
+.btn-edit-emp:active,
+.btn-edit-user:active,
+.btn-action-detail:active {
+  transform: translateY(0);
+}
+
+.btn-action-edit svg,
+.btn-edit-emp svg,
+.btn-edit-user svg,
+.btn-action-detail svg {
+  stroke: #A1A1AA !important;
+  transition: stroke 0.2s ease;
+}
+
+.btn-action-edit:hover svg,
+.btn-edit-emp:hover svg,
+.btn-edit-user:hover svg,
+.btn-action-detail:hover svg {
+  stroke: #FFFFFF !important;
+}
+
+/* Delete Button: Dark Background, Red Icon (Hover Soft Red Tint) */
+.btn-action-delete,
+.btn-delete-emp,
+.btn-delete-user {
+  background-color: #121214 !important;
+  border: 1px solid #27272A !important;
+  color: #EF4444 !important;
+  box-shadow: none !important;
+}
+
+.btn-action-delete:hover,
+.btn-delete-emp:hover,
+.btn-delete-user:hover {
+  background-color: rgba(239, 68, 68, 0.12) !important;
+  border-color: rgba(239, 68, 68, 0.35) !important;
+  color: #F87171 !important;
+  transform: translateY(-1px);
+}
+
+.btn-action-delete:active,
+.btn-delete-emp:active,
+.btn-delete-user:active {
+  transform: translateY(0);
+}
+
+.btn-action-delete svg,
+.btn-delete-emp svg,
+.btn-delete-user svg {
+  stroke: #EF4444 !important;
+  transition: stroke 0.2s ease;
+}
+
+.btn-action-delete:hover svg,
+.btn-delete-emp:hover svg,
+.btn-delete-user:hover svg {
+  stroke: #F87171 !important;
+}
+
+/* 7. Spinner Animation */
+@keyframes spinCircle {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.spinner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.circle-spinner-svg {
+  width: 22px;
+  height: 22px;
+  animation: spinCircle 0.85s linear infinite;
+}
+
+.circle-path-bg {
+  stroke: rgba(0, 0, 0, 0.15);
+}
+
+.circle-path {
+  stroke: #121212;
+  stroke-dasharray: 90, 150;
+  stroke-dashoffset: 0;
+  stroke-linecap: round;
+}
+
+.btn-primary.is-loading .spinner {
+  display: inline-flex !important;
+}
+
+.btn-primary.is-loading #btn-text {
+  display: none !important;
+}
+
+/* 8. Fallback View & Photo Frames */
+.photo-img-frame {
+  border: none !important;
+  border-radius: 6px !important;
+  overflow: hidden !important;
+}
+
+.photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border: none !important;
+  border-radius: 6px !important;
+}
+
+.photo-placeholder-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #71717A;
+  font-size: 0.78rem;
+  text-align: center;
+  padding: 16px;
+}
+
+/* 9. Light Mode Overrides for Core Resets */
+html.light {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+html.light .modern-table th {
+  padding: 8px 16px;
+  background-color: #f8fafc;
+  color: #64748b;
+  border-bottom-color: #cbd5e1;
+}
+
+html.light .modern-table td {
+  padding: 8px 16px;
+  border-bottom-color: #e2e8f0;
+  color: #1e293b;
+}
+
+html.light .modern-table tbody tr:hover {
+  background-color: transparent !important;
+  opacity: 0.75 !important;
+}
+
+html.light .modern-table tbody tr:hover td {
+  background-color: transparent !important;
+}
+
+html.light .btn-table-action,
+html.light .btn-action-icon {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+html.light .btn-table-action:hover,
+html.light .btn-action-icon:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+/* 10. Avatar Profile Styling (Monochrome Dark & Light) */
+.user-avatar,
+.user-avatar-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: #18181B !important;
+  color: #FFFFFF !important;
+  border: 1px solid #27272A !important;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+html.light .user-avatar,
+html.light .user-avatar-circle {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.sidebar-user-name {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #FFFFFF;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: none;
+}
+
+html.light .sidebar-user-name {
+  color: #0f172a;
+}
+
+/* 11. Sidebar Logout Icon Button (Sesuai Referensi Mini Icon Logout) */
+.sidebar-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background-color: transparent;
+  border: 1px solid transparent;
+  color: #A1A1AA;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sidebar-logout-btn:hover {
+  background-color: #18181B;
+  border-color: #27272A;
+  color: #FFFFFF;
+}
+
+.sidebar-logout-btn:active {
+  transform: scale(0.95);
+}
+
+.sidebar-logout-btn svg {
+  stroke: #A1A1AA;
+  transition: stroke 0.2s ease;
+}
+
+.sidebar-logout-btn:hover svg {
+  stroke: #FFFFFF;
+}
+
+html.light .sidebar-logout-btn {
+  color: #64748b;
+}
+
+html.light .sidebar-logout-btn:hover {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+html.light .sidebar-logout-btn svg {
+  stroke: #64748b;
+}
+
+html.light .sidebar-logout-btn:hover svg {
+  stroke: #0f172a;
+}
+
+/* Sembunyikan Tombol Ganti Tema di Form Login & Sidebar */
+#theme-toggle,
+#dash-theme-toggle,
+.theme-toggle-btn,
+.dashboard-theme-toggle {
+  display: none !important;
+}
+
+/* 12. Theme Icons Visibility (Hanya tampilkan 1 ikon: Moon di Light Mode, Sun di Dark Mode) */
+html.dark #icon-moon,
+html.dark .theme-icon-moon {
+  display: none !important;
+}
+
+html.dark #icon-sun,
+html.dark .theme-icon-sun {
+  display: block !important;
+}
+
+html.light #icon-moon,
+html:not(.dark) #icon-moon,
+html.light .theme-icon-moon,
+html:not(.dark) .theme-icon-moon {
+  display: block !important;
+}
+
+html.light #icon-sun,
+html:not(.dark) #icon-sun,
+html.light .theme-icon-sun,
+html:not(.dark) .theme-icon-sun {
+  display: none !important;
+}
+
+/* 13. Login Light Mode Styling */
+html.light body {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html.light #auth-card,
+html.light .auth-form-side {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+html.light #theme-toggle {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+}
+
+html.light #theme-toggle:hover {
+  background-color: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+}
+
+html.light .form-title {
+  color: #0f172a !important;
+}
+
+html.light .form-subtitle {
+  color: #64748b !important;
+}
+
+html.light .input-label {
+  color: #334155 !important;
+}
+
+html.light .form-control {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.light .form-control:hover {
+  background-color: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+}
+
+html.light .form-control:focus {
+  background-color: #ffffff !important;
+  border-color: #64748b !important;
+  box-shadow: 0 0 0 1px #64748b !important;
+}
+
+html.light .form-control::placeholder {
+  color: #94a3b8 !important;
+}
+
+html.light .input-icon-left,
+html.light .input-icon-right {
+  color: #64748b !important;
+}
+
+html.light .input-icon-right:hover {
+  color: #0f172a !important;
+}
+
+html.light .remember-label {
+  color: #475569 !important;
+}
+
+/* 14. Checkbox Kustom: Box dan Ikon Centang (Kontras Tinggi & Bersih) */
+.custom-checkbox-box {
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 5px !important;
+  background-color: #2A2A2E !important;
+  border: 1.5px solid #3F3F46 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all 0.15s ease !important;
+  cursor: pointer !important;
+}
+
+.custom-checkbox-box:hover {
+  border-color: #71717A !important;
+}
+
+.custom-checkbox-box .check-icon {
+  width: 12px !important;
+  height: 12px !important;
+  opacity: 0 !important;
+  stroke: #121212 !important;
+  stroke-width: 2.5 !important;
+  transition: opacity 0.15s ease !important;
+}
+
+/* State Dicentang (Dark Mode): Box Putih Terang, Ikon Centang Hitam Pekat */
+.sr-only-checkbox:checked + .custom-checkbox-box {
+  background-color: #F5F5F5 !important;
+  border-color: #F5F5F5 !important;
+}
+
+.sr-only-checkbox:checked + .custom-checkbox-box .check-icon {
+  opacity: 1 !important;
+  stroke: #121212 !important;
+}
+
+/* State Dicentang (Light Mode): Box Hitam, Ikon Centang Putih */
+html.light .custom-checkbox-box {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light .custom-checkbox-box:hover {
+  border-color: #94a3b8 !important;
+}
+
+html.light .sr-only-checkbox:checked + .custom-checkbox-box {
+  background-color: #0f172a !important;
+  border-color: #0f172a !important;
+}
+
+html.light .sr-only-checkbox:checked + .custom-checkbox-box .check-icon {
+  opacity: 1 !important;
+  stroke: #FFFFFF !important;
+}
+
+html.light #btn-submit {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+}
+
+html.light #btn-submit:hover {
+  background-color: #1e293b !important;
+}
+
+html.light #btn-submit:active {
+  background-color: #334155 !important;
+}
+
+html.light #btn-submit .circle-path {
+  stroke: #ffffff !important;
+}
+
+html.light .form-footer-note {
+  color: #64748b !important;
+}
+
+html.light input:-webkit-autofill,
+html.light input:-webkit-autofill:hover,
+html.light input:-webkit-autofill:focus,
+html.light input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #f8fafc inset !important;
+  box-shadow: 0 0 0 1000px #f8fafc inset !important;
+  -webkit-text-fill-color: #0f172a !important;
+  caret-color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+  outline: none !important;
+}
+
+html.light input:-webkit-autofill:focus,
+html.light input:-webkit-autofill:focus-visible {
+  border-color: #94a3b8 !important;
+  outline: none !important;
+}
+
+/* 15. Floating Table Container */
+.table-floating-wrap {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid #3F3F46;
+  overflow: hidden;
+  background-color: #141416;
+}
+
+.table-floating-wrap .modern-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+html.light .table-floating-wrap {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.light .table-card {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.light .table-title {
+  color: #0f172a !important;
+}
+
+html.light .table-subtitle {
+  color: #64748b !important;
+}
+
+html.light .table-search-input,
+html.light .table-date-input {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.light .table-search-input::placeholder {
+  color: #94a3b8 !important;
+}
+
+html.light .table-search-input:focus,
+html.light .table-date-input:focus {
+  background-color: #ffffff !important;
+  border-color: #64748b !important;
+}
+
+html.light .btn-table-export {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.light .btn-table-export:hover {
+  background-color: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+}
+
+/* 16. SweetAlert2 Custom Theme (Dark & Light) & Ultra-Smooth Scale Animation */
+.swal2-container {
+  z-index: 99999 !important;
+  transition: background-color 0.32s ease !important;
+}
+
+.swal2-container.swal2-backdrop-show {
+  background: rgba(0, 0, 0, 0.82) !important;
+  animation: swal2-backdrop-fade-in 0.35s ease forwards !important;
+}
+
+.swal2-container.swal2-backdrop-hide {
+  background: transparent !important;
+  animation: swal2-backdrop-fade-out 0.28s ease forwards !important;
+}
+
+.swal2-popup {
+  border-radius: 20px !important;
+  font-family: inherit !important;
+  transform-origin: center center !important;
+  will-change: transform, opacity !important;
+  backface-visibility: hidden !important;
+}
+
+/* Modal SweetAlert2 Animasi SCALE Halus & Smooth (Muncul & Tutup) */
+.swal2-popup.swal2-show,
+.swal2-modal.swal2-show {
+  animation: swal2-scale-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+.swal2-popup.swal2-hide,
+.swal2-modal.swal2-hide {
+  animation: swal2-scale-out 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+@keyframes swal2-scale-in {
+  0% {
+    transform: scale(0.90);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes swal2-scale-out {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+}
+
+@keyframes swal2-show {
+  0% {
+    transform: scale(0.90);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes swal2-hide {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+}
+
+@keyframes swal2-backdrop-fade-in {
+  0% {
+    background: transparent;
+  }
+  100% {
+    background: rgba(0, 0, 0, 0.82);
+  }
+}
+
+@keyframes swal2-backdrop-fade-out {
+  0% {
+    background: rgba(0, 0, 0, 0.82);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+html.dark .swal2-popup {
+  background-color: #08080A !important;
+  color: #FFFFFF !important;
+  border: 1px solid #27272A !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.95) !important;
+}
+
+html.dark .swal2-title {
+  color: #FFFFFF !important;
+  font-size: 1.25rem !important;
+  font-weight: 700 !important;
+}
+
+html.dark .swal2-html-container {
+  color: #A1A1AA !important;
+  font-size: 0.9rem !important;
+}
+
+.swal2-confirm {
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+  padding: 10px 24px !important;
+  box-shadow: none !important;
+}
+
+.swal2-cancel {
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+  padding: 10px 24px !important;
+  box-shadow: none !important;
+}
+
+/* 12. Input Date Picker Icon (Warna Putih di Dark Mode) */
+input[type="date"] {
+  color-scheme: dark !important;
+  color: #FFFFFF !important;
+}
+
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer !important;
+  opacity: 0.9 !important;
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%23FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>') !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 16px 16px !important;
+  filter: none !important;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1 !important;
+  transform: scale(1.08);
+}
+
+/* Pastikan teks tanggal di dalam field selalu putih terang */
+input[type="date"]::-webkit-datetime-edit,
+input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+input[type="date"]::-webkit-datetime-edit-text,
+input[type="date"]::-webkit-datetime-edit-month-field,
+input[type="date"]::-webkit-datetime-edit-day-field,
+input[type="date"]::-webkit-datetime-edit-year-field {
+  color: #FFFFFF !important;
+}
+
+
+html.light input[type="date"] {
+  color-scheme: light !important;
+  color: #18181B !important;
+}
+
+html.light input[type="date"]::-webkit-calendar-picker-indicator {
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%2318181B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>') !important;
+  opacity: 0.65 !important;
+}
+
+html.light input[type="date"]::-webkit-datetime-edit,
+html.light input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+html.light input[type="date"]::-webkit-datetime-edit-text,
+html.light input[type="date"]::-webkit-datetime-edit-month-field,
+html.light input[type="date"]::-webkit-datetime-edit-day-field,
+html.light input[type="date"]::-webkit-datetime-edit-year-field {
+  color: #18181B !important;
+}
+
+/* 13. Smooth View & Tab Transitions (Clean Opacity Cross-Fade without Scale on Login/View Switch) */
+.view-transition-fade-in {
+  animation: viewFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+  will-change: opacity;
+}
+
+.view-transition-fade-out {
+  animation: viewFadeOut 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+  will-change: opacity;
+}
+
+@keyframes viewFadeIn {
+  0% {
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes viewFadeOut {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Jamin seluruh elemen halaman login tidak memiliki animasi/transisi scale */
+.auth-wrapper,
+#auth-card,
+.auth-brand-side,
+.auth-form-side {
+  transform: none !important;
+}
+
+.tab-content-section {
+  opacity: 1;
+  animation: tabFadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: opacity, transform;
+}
+
+@keyframes tabFadeSlideIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.985) translateY(5px);
+  }
+  40% {
+    opacity: 0.5;
+  }
+  75% {
+    opacity: 0.88;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes tabFadeScaleIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.985) translateY(5px);
+  }
+  40% {
+    opacity: 0.5;
+  }
+  75% {
+    opacity: 0.88;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.topbar-title-anim {
+  animation: titleFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+  will-change: opacity, transform;
+}
+
+@keyframes titleFadeIn {
+  from {
+    opacity: 0.3;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   17. AMOLED Pitch Black Theme System & Inter Font Rules
+   ========================================================================== */
+html.dark {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+}
+
+
+html.dark body {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+}
+
+
+/* Base app containers */
+html.dark #admin-dashboard,
+html.dark .dashboard-container {
+  background-color: #000000 !important;
+}
+
+html.dark aside.sidebar {
+  background-color: #000000 !important;
+  border-right: 1px solid #1E1E22 !important;
+}
+
+html.dark .sidebar-brand {
+  border-bottom: 1px solid #1E1E22 !important;
+}
+
+html.dark header.dashboard-topbar {
+  background-color: #000000 !important;
+  border-bottom: 1px solid #1E1E22 !important;
+}
+
+html.dark .dashboard-content-area {
+  background-color: #000000 !important;
+}
+
+/* Cards & Elevated Containers */
+html.dark .table-card,
+html.dark .stat-card {
+  background-color: #08080A !important;
+  border: 1px solid #1E1E22 !important;
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.9) !important;
+}
+
+html.dark .table-floating-wrap {
+  background-color: #050507 !important;
+  border: 1px solid #1E1E22 !important;
+}
+
+/* Form Inputs, Datepickers & Searches */
+html.dark .table-date-input,
+html.dark .table-search-input {
+  background-color: #121214 !important;
+  border: 1px solid #27272A !important;
+  color: #FFFFFF !important;
+}
+
+
+html.dark .table-date-input:hover,
+html.dark .table-search-input:hover {
+  border-color: #3F3F46 !important;
+}
+
+html.dark .table-date-input:focus,
+html.dark .table-search-input:focus {
+  border-color: #52525B !important;
+  background-color: #16161A !important;
+  box-shadow: 0 0 0 1px #52525B !important;
+}
+
+/* Action & Filter Buttons */
+html.dark .btn-table-export,
+html.dark #btn-emp-today-reset,
+html.dark #btn-clear-emp-riwayat-date,
+html.dark #btn-dash-date-today {
+  background-color: #121214 !important;
+  border: 1px solid #27272A !important;
+  color: #FFFFFF !important;
+}
+
+
+html.dark .btn-table-export:hover,
+html.dark #btn-emp-today-reset:hover,
+html.dark #btn-clear-emp-riwayat-date:hover,
+html.dark #btn-dash-date-today:hover {
+  background-color: #1A1A1E !important;
+  border-color: #3F3F46 !important;
+}
+
+/* Modals */
+html.dark .modal-card {
+  background-color: #08080A !important;
+  border: 1px solid #222226 !important;
+  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.98) !important;
+}
+
+html.dark .modal-card input,
+html.dark .modal-card select {
+  background-color: #0E0E11 !important;
+  border: 1px solid #222226 !important;
+  color: #FFFFFF !important;
+}
+
+
+html.dark .modal-card input:hover,
+html.dark .modal-card select:hover {
+  border-color: #3F3F46 !important;
+}
+
+html.dark .modal-card input:focus,
+html.dark .modal-card select:focus {
+  border-color: #71717A !important;
+  background-color: #141418 !important;
+  box-shadow: 0 0 0 1px #71717A !important;
+}
+
+/* Auth / Login Page */
+html.dark #auth-card,
+html.dark .auth-form-side {
+  background-color: #000000 !important;
+}
+
+html.dark .auth-form-side .form-control {
+  background-color: #0E0E10 !important;
+  border: 1px solid #27272A !important;
+  color: #FFFFFF !important;
+}
+
+
+html.dark .auth-form-side .form-control:hover {
+  border-color: #3F3F46 !important;
+  background-color: #121215 !important;
+}
+
+html.dark .auth-form-side .form-control:focus {
+  border-color: #71717A !important;
+  background-color: #16161A !important;
+  box-shadow: 0 0 0 1px #71717A !important;
+}
+
+/* Pure Black Camera Preview Frame */
+html.dark .camera-card-pure {
+  background-color: #000000 !important;
+  border: 1px solid #222226 !important;
+}
+
+html.dark #camera-fallback {
+  background-color: #000000 !important;
+}
+
+/* ==========================================================================
+   FLOATING SIDEBAR & MERGED CURVED ACTIVE TAB (REFERENCE: Sidebar Absen Magang.html)
+   ========================================================================== */
+:root {
+  --sb-bg: #000000;
+  --sb-edge: #1E1E22;
+  --sb-panel: #000000;
+  --sb-line: rgba(255, 255, 255, 0.06);
+  --sb-text: #ededed;
+  --sb-muted: #a1a1a1;
+}
+
+.dashboard-main {
+  position: relative !important;
+  z-index: 5 !important;
+  background: #000000 !important;
+  background-color: #000000 !important;
+  border: 1px solid var(--sb-edge) !important;
+  border-radius: 20px !important;
+}
+
+#sb {
+  position: relative !important;
+  z-index: 20 !important;
+  width: 260px;
+  transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  background: var(--sb-bg);
+  border: 1px solid var(--sb-edge);
+  border-radius: 20px;
+}
+
+#sb .brand-header {
+  height: 88px;
+  padding: 0 15px !important;
+  border-bottom: 1px solid var(--sb-edge, #1E1E22);
+}
+
+#sb .brand-header img {
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 0 !important;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+#sb[data-collapsed="true"] {
+  width: 76px;
+}
+
+#sb[data-collapsed="true"] .brand-header {
+  padding: 0 !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 0 !important;
+}
+
+#sb[data-collapsed="true"] .brand-header .sb-lbl {
+  display: none !important;
+}
+
+#sb[data-collapsed="true"] .brand-header img {
+  margin: 0 auto !important;
+  display: block !important;
+  border-radius: 0 !important;
+}
+
+.sb-lbl {
+  transition: opacity 0.18s ease;
+  white-space: nowrap;
+}
+
+#sb[data-collapsed="true"] .sb-lbl {
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sb-sect {
+  transition: opacity 0.18s;
+  margin: 18px 0 8px;
+  padding: 0 24px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #71717A;
+  white-space: nowrap;
+}
+
+#sb[data-collapsed="true"] .sb-sect {
+  opacity: 0;
+  height: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+/* Nav items inside #sb - Always transparent background so #sidebar-merged-tab acts as the tab */
+#sb .sb-item,
+#sb button.sb-item {
+  position: relative;
+  z-index: 25 !important;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 48px;
+  padding: 0 14px;
+  margin: 0 12px 6px;
+  border: 1px solid transparent !important;
+  border-radius: 12px;
+  color: var(--sb-muted) !important;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  outline: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  text-align: left;
+  width: calc(100% - 24px);
+  opacity: 0.72;
+}
+
+#sb .sb-item svg,
+#sb button.sb-item svg {
+  flex-shrink: 0;
+  stroke: var(--sb-muted);
+  transition: stroke 0.2s ease, opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#sb .sb-item:hover:not(.active):not([aria-current="page"]) {
+  background: #0d0d0d !important;
+  background-color: #0d0d0d !important;
+  color: var(--sb-text) !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+#sb .sb-item:hover:not(.active):not([aria-current="page"]) svg {
+  stroke: #FFFFFF !important;
+}
+
+#sb .sb-item:focus-visible {
+  box-shadow: 0 0 0 2px #FFFFFF !important;
+  color: #FFFFFF !important;
+  opacity: 1 !important;
+}
+
+/* Tab Aktif: Teks & Ikon Putih, Latar Belakang MURNI Transparan mengikuti #sidebar-merged-tab */
+#sb .sb-item[aria-current="page"],
+#sb .sb-item.active,
+#sb button.sb-item[aria-current="page"],
+#sb button.sb-item.active {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  color: #FFFFFF !important;
+  font-weight: 600;
+  opacity: 1 !important;
+}
+
+#sb .sb-item[aria-current="page"] svg,
+#sb .sb-item.active svg,
+#sb button.sb-item[aria-current="page"] svg,
+#sb button.sb-item.active svg {
+  stroke: #FFFFFF !important;
+}
+
+#sb .sb-item[aria-current="page"]:hover,
+#sb .sb-item.active:hover,
+#sb button.sb-item[aria-current="page"]:hover,
+#sb button.sb-item.active:hover {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  color: #FFFFFF !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+/* Sliding curved tab notch that merges right into main floating panel */
+#sidebar-merged-tab {
+  position: absolute;
+  left: 12px;
+  right: -15px !important; /* Extends 15px right to completely mask main's 1px border and cross gap-3 (12px) */
+  top: 0;
+  height: 48px;
+  background: #000000 !important;
+  background-color: #000000 !important;
+  border: 1px solid var(--sb-edge) !important;
+  border-right: 0 !important;
+  border-radius: 12px 0 0 12px !important;
+  z-index: 10 !important;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, height, opacity;
+  transition: transform 0.38s cubic-bezier(0.65, 0, 0.25, 1),
+              height 0.38s cubic-bezier(0.65, 0, 0.25, 1),
+              opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#sidebar-merged-tab.ready {
+  opacity: 1;
+}
+
+#sidebar-merged-tab::before,
+#sidebar-merged-tab::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  z-index: 10 !important;
+}
+
+#sidebar-merged-tab::before {
+  bottom: 100%;
+  background: radial-gradient(circle at 0 0, transparent 11px, var(--sb-edge) 11px, var(--sb-edge) 12px, #000000 12px) !important;
+}
+
+#sidebar-merged-tab::after {
+  top: 100%;
+  background: radial-gradient(circle at 0 100%, transparent 11px, var(--sb-edge) 11px, var(--sb-edge) 12px, #000000 12px) !important;
+}
+
+/* Hover Tooltip saat sidebar menciut */
+#sb[data-collapsed="true"] .sb-item:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: calc(100% + 18px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: #111113;
+  color: #FFFFFF;
+  border: 1px solid #27272A;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  z-index: 60;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+}
+
+#sb[data-collapsed="true"] .sb-item[aria-current="page"]:hover::after,
+#sb[data-collapsed="true"] .sb-item.active:hover::after {
+  display: none !important;
+}
+
+#flip svg {
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+#sb[data-collapsed="true"] #flip svg {
+  transform: rotate(180deg);
+}
+
+/* Pastikan nav selalu visible overflow agar notch merged tab tidak terpotong */
+#sb nav,
+#sb .sidebar-nav {
+  overflow: visible !important;
+}
+
+/* Footer Sidebar & Logout Button */
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border-top: 1px solid var(--sb-line);
+}
+
+#sb[data-collapsed="true"] .foot {
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 16px 0 !important;
+  gap: 12px !important;
+}
+
+#sb[data-collapsed="true"] .foot .sb-lbl,
+#sb[data-collapsed="true"] .foot #dash-user-name {
+  display: none !important;
+}
+
+#sb[data-collapsed="true"] .foot .ibtn,
+#sb[data-collapsed="true"] .foot #btn-dash-logout {
+  margin: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  align-self: center !important;
+}
+
+.ibtn {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--sb-muted);
+  background: none;
+  outline: none;
+  cursor: pointer;
+  border: none;
+  position: relative;
+  transition: background 0.15s, color 0.15s;
+}
+
+.ibtn:hover {
+  background: #18181B;
+  color: #FFFFFF;
+}
+
+.ibtn:focus-visible {
+  box-shadow: 0 0 0 2px #FFFFFF;
+}
+
+/* Tooltip logout saat sidebar menciut */
+#sb[data-collapsed="true"] #btn-dash-logout:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: calc(100% + 18px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: #111113;
+  color: #FFFFFF;
+  border: 1px solid #27272A;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  z-index: 60;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+}
+
+.ibtn:focus-visible {
+  box-shadow: 0 0 0 2px #FFFFFF;
+}
+
+/* Staggered Content Rise Transition */
+@keyframes contentRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.content-rise {
+  animation: contentRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (max-width: 639px) {
+  #sb {
+    position: fixed;
+    z-index: 50;
+    height: auto;
+    top: 12px;
+    bottom: 12px;
+    left: 12px;
+  }
+  #sb[data-collapsed="false"] #sidebar-merged-tab {
+    right: 12px;
+    border-radius: 12px;
+    border-right: 1px solid var(--sb-edge);
+  }
+  #sb[data-collapsed="false"] #sidebar-merged-tab::before,
+  #sb[data-collapsed="false"] #sidebar-merged-tab::after {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   REALTIME DIGITAL CLOCK WITH SMOOTH ROLLING SLIDE-UP ANIMATION (TEXT ONLY)
+   ========================================================================== */
+.realtime-clock-card {
+  position: relative;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-height: auto !important;
+}
+
+.realtime-clock-card:hover {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.time-ticker-wrapper {
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.time-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.65em;
+  height: 1.35em;
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.time-slot .time-digit,
+.time-ampm-slot .time-digit {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF !important;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.time-slot .time-digit.digit-current,
+.time-ampm-slot .time-digit.digit-current {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.time-slot .time-digit.digit-enter,
+.time-ampm-slot .time-digit.digit-enter {
+  transform: translateY(100%);
+  opacity: 0;
+}
+
+.time-slot .time-digit.digit-exit,
+.time-ampm-slot .time-digit.digit-exit {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+
+.time-colon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.35em;
+  color: #FFFFFF !important;
+  font-weight: 700;
+  user-select: none;
+  opacity: 1 !important;
+  animation: none !important;
+}
+
+.time-ampm-slot {
+  position: relative;
+  overflow: hidden;
+  height: 1.35em;
+  min-width: 1.8em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #FFFFFF !important;
+}
+
+.light .auth-form-side .time-slot .time-digit,
+.light .auth-form-side .time-ampm-slot .time-digit,
+.light .auth-form-side .time-colon {
+  color: #0F172A !important;
+}

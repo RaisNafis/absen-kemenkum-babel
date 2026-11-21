@@ -1,0 +1,51 @@
+employee 
+ - id
+ - username
+ - password
+ - name
+ - gender
+ - birth_of_date
+ - phone
+ - status
+ - password_hint
+
+
+attendance
+- id
+- createdAt
+- jam_absen_masuk 
+- jam_absen_pulang
+- foto_absen_masuk 
+- foto_absen_pulang
+- employee_id 
+
+users 
+ - id 
+ - name
+ - username
+ - password
+ - password_hint
+ - status
+
+ Flow Absen :
+ Menu :
+ - Absen
+ - Riwayat Absen
+ - Logout
+
+ Login -> blank screen camera (Tombol Capture otomatis mengikuti jam)
+  - Misal mulai dari Jam 6, kemudian dimunculuin jam pulang jam 4 - sampai dengan jam 6 sore.
+  - Riwayat absen hanya punya die sendiri
+
+
+Flow Admin :
+Login -> kemudian dashboard card  (Bisa filter berdasarkan tanggal)
+- Yang tidak Absen (Pergi)
+- Yang tidak Absen Pulang
+- Yang Telat Absen Pulang & pergi
+
+- Tampilan data riwayat absen semuan, salah ktika dklik ade bisa halaman detail bisa lihat foto.
+- Export CSV
+- logout
+
+
