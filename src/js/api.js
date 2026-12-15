@@ -55,32 +55,149 @@ const foto_pulang = null;
 
 const MOCK_ATTENDANCES = [];
 
+// Helper untuk mengukur dan mencatat ukuran payload per command (requirement #3: Log JSON.stringify(res).length di api.js)
+function logPayloadSize(command, res) {
+  try {
+    const sizeBytes = JSON.stringify(res || {}).length;
+    const sizeKb = (sizeBytes / 1024).toFixed(2);
+    console.info(`[API Payload] ${command} -> ${sizeKb} KB (${sizeBytes} bytes)`);
+  } catch (_) {}
+}
+
+import { validateIpcPayload } from './services/ipc-contract.js';
+
+// Cache in-flight requests untuk deduplikasi query identik
+const _pendingRequests = new Map();
+// AbortController aktif untuk pembatalan request filter terdahulu
+const _activeAbortControllers = new Map();
+
 export class ApiService {
+  /**
+   * Helper untuk mendapatkan fungsi invoke Tauri IPC yang valid
+   * Mendukung Tauri v2 (window.__TAURI_INTERNALS__.invoke), Tauri core (window.__TAURI__.core.invoke),
+   * dan legacy global (window.__TAURI__.invoke).
+   */
+  static getTauriInvoke() {
+    if (typeof window === 'undefined') return null;
+    if (typeof window.__TAURI_INTERNALS__?.invoke === 'function') {
+      return window.__TAURI_INTERNALS__.invoke.bind(window.__TAURI_INTERNALS__);
+    }
+    if (typeof window.__TAURI__?.core?.invoke === 'function') {
+      return window.__TAURI__.core.invoke.bind(window.__TAURI__.core);
+    }
+    if (typeof window.__TAURI__?.invoke === 'function') {
+      return window.__TAURI__.invoke.bind(window.__TAURI__);
+    }
+    return null;
+  }
+
   /**
    * Cek ketersediaan core Tauri IPC
    * @returns {boolean}
    */
   static isTauriAvailable() {
-    return typeof window !== 'undefined' && Boolean(window.__TAURI__?.core?.invoke);
+    try {
+      return Boolean(ApiService.getTauriInvoke());
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /**
+   * Batalkan request aktif untuk command tertentu jika ada
+   * @param {string} command
+   */
+  static abortActiveCommand(command) {
+    if (_activeAbortControllers.has(command)) {
+      try {
+        _activeAbortControllers.get(command).abort();
+      } catch (_) {}
+      _activeAbortControllers.delete(command);
+    }
   }
 
   /**
    * Panggilan ke preview server HTTP SQLite API jika berjalan di browser (non-Tauri)
    */
-  static async callServerApi(command, payload = {}) {
+  static async callServerApi(command, payload = {}, signal = null) {
     try {
+      const session = typeof sessionManager !== 'undefined' ? sessionManager.getSession() : null;
+      const headers = { 'Content-Type': 'application/json' };
+      if (session?.session_id) {
+        headers['X-Session-ID'] = session.session_id;
+      }
       const res = await fetch('/api/invoke', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ command, payload }),
+        headers,
+        body: JSON.stringify({ command, payload, session_id: session?.session_id }),
+        signal: signal || undefined,
       });
       if (res.ok) {
         return await res.json();
       }
     } catch (e) {
+      if (e.name === 'AbortError') {
+        return { success: false, aborted: true, error: 'Query dibatalkan oleh filter baru.' };
+      }
       console.warn('[ApiService] Server API fetch failed, fallback to local mock:', e);
     }
     return null;
+  }
+
+  /**
+   * Eksekusi request dengan deduplikasi promise dan dukungan AbortController
+   * @param {string} command 
+   * @param {Record<string, any>} payload 
+   * @param {boolean} canCancelPrevious 
+   * @returns {Promise<any>}
+   */
+  static async executeRequest(command, payload = {}, canCancelPrevious = false) {
+    const validation = validateIpcPayload(command, payload);
+    if (!validation.valid) {
+      console.warn(`[IPC Contract Check] ${command}: ${validation.error}`, payload);
+    }
+    const dedupeKey = `${command}:${JSON.stringify(payload || {})}`;
+    if (_pendingRequests.has(dedupeKey)) {
+      return _pendingRequests.get(dedupeKey);
+    }
+
+    let controller = null;
+    if (canCancelPrevious) {
+      this.abortActiveCommand(command);
+      if (typeof AbortController !== 'undefined') {
+        controller = new AbortController();
+        _activeAbortControllers.set(command, controller);
+      }
+    }
+
+    const promise = (async () => {
+      try {
+        let res = null;
+        const tauriInvoke = ApiService.getTauriInvoke();
+        if (tauriInvoke) {
+          res = await tauriInvoke(command, payload);
+        } else {
+          const serverRes = await this.callServerApi(command, payload, controller?.signal);
+          if (serverRes) {
+            res = serverRes;
+          } else {
+            console.info(`[Tauri Mock] Invoke command: '${command}'`, payload);
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            res = { success: true, message: `Mock response for ${command}` };
+          }
+        }
+        logPayloadSize(command, res);
+        return res;
+      } finally {
+        _pendingRequests.delete(dedupeKey);
+        if (controller && _activeAbortControllers.get(command) === controller) {
+          _activeAbortControllers.delete(command);
+        }
+      }
+    })();
+
+    _pendingRequests.set(dedupeKey, promise);
+    return promise;
   }
 
   /**
@@ -90,16 +207,7 @@ export class ApiService {
    * @returns {Promise<any>}
    */
   static async invoke(command, payload = {}) {
-    if (this.isTauriAvailable()) {
-      return await window.__TAURI__.core.invoke(command, payload);
-    }
-
-    const serverRes = await this.callServerApi(command, payload);
-    if (serverRes) return serverRes;
-
-    console.info(`[Tauri Mock] Invoke command: '${command}'`, payload);
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    return { success: true, message: `Mock response for ${command}` };
+    return await this.executeRequest(command, payload, false);
   }
 
   /**
@@ -112,27 +220,29 @@ export class ApiService {
    */
   static async login(username, password, remember = false) {
     try {
-      if (this.isTauriAvailable()) {
-        const response = await window.__TAURI__.core.invoke('login', {
+      const tauriInvoke = ApiService.getTauriInvoke();
+      if (tauriInvoke) {
+        const response = await tauriInvoke('login', {
           request: { username, password, remember },
         });
+        logPayloadSize('login', response);
         return response;
       }
 
       const serverRes = await this.callServerApi('login', { username, password, remember });
       if (serverRes) {
+        logPayloadSize('login', serverRes);
         return serverRes;
       }
 
-      // Fallback web preview jika server API tidak merespons
-      await new Promise((resolve) => setTimeout(resolve, 450));
-      
+      // Fallback web preview jika server API tidak merespons (zero artificial delay)
       const cleanUser = (username || '').trim().toLowerCase();
       const cleanPass = (password || '').trim();
 
       // Cek admin
       if ((cleanUser === 'admin' || cleanUser === 'admin@kemenkumbabel.id') && cleanPass === MOCK_ADMIN.password) {
-        return {
+        if (remember) this.saveMockRememberAccount('admin', password);
+        const mockRes = {
           success: true,
           message: 'Autentikasi berhasil diverifikasi.',
           data: {
@@ -146,16 +256,19 @@ export class ApiService {
             session_id: 'sess_' + Date.now().toString(16),
           },
         };
+        logPayloadSize('login', mockRes);
+        return mockRes;
       }
 
-      // Cek apakah akun user di tabel users (role admin)
+      // Cek user admin
       const userObj = MOCK_USERS.find(u => 
         (u.username.toLowerCase() === cleanUser || u.name.toLowerCase().includes(cleanUser)) &&
         u.password === cleanPass &&
         u.status === 'active'
       );
       if (userObj) {
-        return {
+        if (remember) this.saveMockRememberAccount(userObj.username, password);
+        const mockRes = {
           success: true,
           message: 'Autentikasi berhasil diverifikasi.',
           data: {
@@ -169,13 +282,14 @@ export class ApiService {
             session_id: 'sess_' + Date.now().toString(16),
           },
         };
+        logPayloadSize('login', mockRes);
+        return mockRes;
       }
 
-      // Cek apakah akun pegawai (username, nama, atau hint) dengan status 'active'
+      // Cek pegawai
       const emp = MOCK_EMPLOYEES.find(e => 
         (e.username.toLowerCase() === cleanUser || 
          e.name.toLowerCase().includes(cleanUser) || 
-         (e.password_hint && e.password_hint.toLowerCase() === cleanUser) ||
          (cleanUser === 'muhammad.rais' && e.username === 'rais') ||
          (cleanUser === 'rais' && e.username === 'muhammad.rais')) &&
         (cleanPass === (e.password || 'rais123') || cleanPass === 'rais123') &&
@@ -183,7 +297,8 @@ export class ApiService {
       );
 
       if (emp) {
-        return {
+        if (remember) this.saveMockRememberAccount(emp.username, password);
+        const mockRes = {
           success: true,
           message: 'Autentikasi berhasil diverifikasi.',
           data: {
@@ -197,27 +312,17 @@ export class ApiService {
             session_id: 'sess_' + Date.now().toString(16),
           },
         };
+        logPayloadSize('login', mockRes);
+        return mockRes;
       }
 
-      // Password atau username salah -> sertakan password hint jika username cocok
       let hint = null;
       if (cleanUser === 'admin' || cleanUser === 'admin@kemenkumbabel.id') {
         hint = MOCK_ADMIN.password_hint || 'admin123';
-      } else {
-        const foundUser = MOCK_USERS.find(u => u.username && u.username.toLowerCase() === cleanUser);
-        if (foundUser) {
-          hint = foundUser.password_hint || 'admin123';
-        } else {
-          const foundEmp = MOCK_EMPLOYEES.find(e => 
-            (e.username && e.username.toLowerCase() === cleanUser) || 
-            (e.name && e.name.toLowerCase().includes(cleanUser)) ||
-            (cleanUser === 'muhammad.rais' && e.username === 'rais') ||
-            (cleanUser === 'rais' && e.username === 'muhammad.rais')
-          );
-          if (foundEmp) {
-            hint = foundEmp.password_hint || foundEmp.password || 'rais123';
-          }
-        }
+      } else if (cleanUser === 'rais' || cleanUser === 'muhammad.rais') {
+        hint = 'rais123';
+      } else if (cleanUser === 'testuser' || cleanUser === 'test user') {
+        hint = 'ini hint';
       }
 
       return {
@@ -236,19 +341,233 @@ export class ApiService {
   }
 
   /**
+   * Helper internal untuk menyimpan akun ke localStorage pada mode browser/preview
+   */
+  static saveMockRememberAccount(username, password) {
+    try {
+      let saved = JSON.parse(localStorage.getItem('sedulang_remember_passwords') || '[]');
+      const clean = (username || '').trim().toLowerCase();
+      const idx = saved.findIndex(s => (s.username || '').toLowerCase() === clean);
+      if (idx >= 0) {
+        saved[idx].password = password;
+      } else {
+        saved.unshift({ id: Date.now(), username, password });
+      }
+      localStorage.setItem('sedulang_remember_passwords', JSON.stringify(saved));
+    } catch (_) {}
+  }
+
+  /**
+   * Ambil daftar akun tersimpan dari database (remember_password)
+   * @returns {Promise<Array<{id: number, username: string, password: string}>>}
+   */
+  static async getSavedAccounts() {
+    try {
+      const tauriInvoke = ApiService.getTauriInvoke();
+      if (tauriInvoke) {
+        const response = await tauriInvoke('get_saved_accounts');
+        if (response && response.success && Array.isArray(response.data)) {
+          try {
+            localStorage.setItem('sedulang_remember_passwords', JSON.stringify(response.data));
+          } catch (_) {}
+          return response.data;
+        }
+      }
+      // Fallback web / preview dari localStorage
+      const raw = localStorage.getItem('sedulang_remember_passwords');
+      if (raw) {
+        try {
+          const list = JSON.parse(raw);
+          if (Array.isArray(list)) return list;
+        } catch (_) {}
+      }
+      return [];
+    } catch (err) {
+      console.warn('[ApiService] Gagal mengambil saved accounts:', err);
+      return [];
+    }
+  }
+
+  /**
+   * Simpan akun ke database (remember_password)
+   * @param {string} username
+   * @param {string} password
+   * @returns {Promise<{success: boolean, message?: string}>}
+   */
+  static async saveSavedAccount(username, password) {
+    try {
+      this.saveMockRememberAccount(username, password);
+      const tauriInvoke = ApiService.getTauriInvoke();
+      if (tauriInvoke) {
+        return await tauriInvoke('save_saved_account', { username, password });
+      }
+      return { success: true };
+    } catch (err) {
+      console.warn('[ApiService] Gagal menyimpan akun tersimpan:', err);
+      return { success: false, error: err?.message };
+    }
+  }
+
+  /**
+   * Hapus akun tersimpan berdasarkan ID
+   * @param {number} id
+   * @returns {Promise<{success: boolean, message?: string}>}
+   */
+  static async deleteSavedAccount(id) {
+    try {
+      const numId = Number(id);
+      const tauriInvoke = ApiService.getTauriInvoke();
+      if (tauriInvoke) {
+        await tauriInvoke('delete_saved_account', { id: numId });
+      }
+      // Sinkronkan juga ke localStorage
+      const raw = localStorage.getItem('sedulang_remember_passwords');
+      if (raw) {
+        try {
+          let list = JSON.parse(raw);
+          if (Array.isArray(list)) {
+            list = list.filter(item => Number(item.id) !== numId);
+            localStorage.setItem('sedulang_remember_passwords', JSON.stringify(list));
+          }
+        } catch (_) {}
+      }
+      return { success: true, message: 'Akun dihapus' };
+    } catch (err) {
+      console.warn('[ApiService] Gagal menghapus saved account:', err);
+      return { success: false, error: err?.message };
+    }
+  }
+
+  /**
+   * Logout dan bersihkan sesi di backend Tauri / preview server
+   * @returns {Promise<{success: boolean, message?: string}>}
+   */
+  static async logout() {
+    try {
+      const tauriInvoke = ApiService.getTauriInvoke();
+      if (tauriInvoke) {
+        const res = await tauriInvoke('logout');
+        logPayloadSize('logout', res);
+        return res;
+      }
+      const serverRes = await this.callServerApi('logout');
+      if (serverRes) {
+        logPayloadSize('logout', serverRes);
+        return serverRes;
+      }
+      return { success: true, message: 'Logout berhasil diverifikasi.' };
+    } catch (e) {
+      console.warn('[ApiService] Logout error:', e);
+      return { success: true };
+    }
+  }
+
+  /**
+   * Screen-shaped endpoint: Admin Dashboard snapshot (1 IPC call)
+   * Mengembalikan: summary, trend_7_hari, komposisi_status, recent_10, total_employee, total_users
+   * @param {string|null} date YYYY-MM-DD
+   */
+  static async getAdminDashboard(date = null) {
+    try {
+      const res = await this.executeRequest('get_admin_dashboard', { date }, true);
+      if (res) return res;
+
+      const summaryRes = await this.getDashboardSummary(date);
+      return {
+        success: true,
+        data: {
+          summary: summaryRes.data,
+          trend_7_hari: [],
+          komposisi_status: { tepat_waktu: 0, telat_masuk: 0, tidak_absen_pergi: 0 },
+          recent_10: [],
+          total_employee: summaryRes.data?.total_pegawai || 0,
+          total_users: 1,
+        },
+      };
+    } catch (error) {
+      console.error('[ApiService] getAdminDashboard error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Screen-shaped endpoint: Halaman Riwayat Absensi (tabel terpaginasi + 7 hari tren + komposisi)
+   * @param {string|null} date
+   * @param {string|null} search
+   * @param {number|null} page
+   * @param {number|null} pageSize
+   */
+  static async getAttendancePage(date = null, search = null, page = 1, pageSize = 10) {
+    try {
+      const sizeNum = Math.max(1, Number(pageSize) || 10);
+      const pageNum = Math.max(1, Number(page) || 1);
+      const res = await this.executeRequest('get_attendance_page', {
+        date,
+        search,
+        page: pageNum,
+        pageSize: sizeNum,
+        page_size: sizeNum,
+        limit: sizeNum,
+      }, true);
+      if (res) return res;
+
+      return {
+        success: true,
+        data: {
+          records: [],
+          total_records: 0,
+          page: pageNum,
+          pageSize: sizeNum,
+          page_size: sizeNum,
+          total_pages: 1,
+          trend_7_hari: [],
+          komposisi_status: { tepat_waktu: 0, telat_masuk: 0, tidak_absen_pergi: 0 },
+        },
+      };
+    } catch (error) {
+      console.error('[ApiService] getAttendancePage error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Screen-shaped endpoint: Employee Dashboard / Layar Absen (profil + absensi hari ini + 30 riwayat pribadi)
+   * @param {number} employeeId
+   * @param {string|null} date
+   */
+  static async getEmployeeDashboard(employeeId, date = null) {
+    try {
+      const empNum = Number(employeeId) || 1;
+      const res = await this.executeRequest('get_employee_dashboard', {
+        employee_id: empNum,
+        employeeId: empNum,
+        date,
+      }, true);
+      if (res) return res;
+
+      return {
+        success: true,
+        data: {
+          profile: null,
+          today_attendance: null,
+          recent_history: [],
+        },
+      };
+    } catch (error) {
+      console.error('[ApiService] getEmployeeDashboard error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
    * Ambil ringkasan statistik kartu Admin Dashboard
    * @param {string|null} date YYYY-MM-DD
    */
   static async getDashboardSummary(date = null) {
     try {
-      if (this.isTauriAvailable()) {
-        return await window.__TAURI__.core.invoke('get_dashboard_summary', { date });
-      }
+      const res = await this.executeRequest('get_dashboard_summary', { date }, true);
+      if (res) return res;
 
-      const serverRes = await this.callServerApi('get_dashboard_summary', { date });
-      if (serverRes) return serverRes;
-
-      await new Promise((resolve) => setTimeout(resolve, 300));
       const targetDate = date || '2026-11-18';
       const recordsForDate = MOCK_ATTENDANCES.filter(a => a.createdAt.startsWith(targetDate));
       
@@ -256,7 +575,6 @@ export class ApiService {
       const totalHadir = new Set(recordsForDate.map(a => a.employee_id)).size;
       const tidakAbsenPergi = Math.max(0, totalPegawai - totalHadir);
       const tidakAbsenPulangRaw = recordsForDate.filter(a => !a.jam_absen_pulang || a.jam_absen_pulang === '-').length;
-      // Hanya hitung jika sudah lewat jam 18:00
       const tidakAbsenPulang = new Date().getHours() >= 18 ? tidakAbsenPulangRaw : 0;
       const telatMasuk = recordsForDate.filter(a => {
         const tMasuk = extractTime(a.jam_absen_masuk);
@@ -291,29 +609,21 @@ export class ApiService {
   }
 
   /**
-   * Ambil daftar riwayat absensi dengan opsional filter tanggal & search
+   * Ambil daftar riwayat absensi dengan opsional filter tanggal, search, dan pagination
    * @param {string|null} date 
    * @param {string|null} search 
+   * @param {number|null} limit
+   * @param {number|null} offset
    */
-  static async getAttendanceRecords(date = null, search = null) {
+  static async getAttendanceRecords(date = null, search = null, limit = null, offset = null) {
     try {
-      if (this.isTauriAvailable()) {
-        return await window.__TAURI__.core.invoke('get_attendance_records', {
-          date,
-          search,
-        });
-      }
+      const res = await this.executeRequest('get_attendance_records', { date, search, limit, offset }, true);
+      if (res) return res;
 
-      const serverRes = await this.callServerApi('get_attendance_records', { date, search });
-      if (serverRes) return serverRes;
-
-      await new Promise((resolve) => setTimeout(resolve, 300));
       let records = [...MOCK_ATTENDANCES];
-
       if (date && date.trim() !== '') {
         records = records.filter(r => r.createdAt.startsWith(date.trim()));
       }
-
       if (search && search.trim() !== '') {
         const q = search.trim().toLowerCase();
         records = records.filter(r => 
@@ -321,14 +631,55 @@ export class ApiService {
           (r.employee_username && r.employee_username.toLowerCase().includes(q))
         );
       }
+      if (limit && limit > 0) {
+        const start = offset || 0;
+        records = records.slice(start, start + limit);
+      }
 
       return {
         success: true,
-        // DTO list tanpa field foto berukuran besar
         data: records.map(({ foto_absen_masuk, foto_absen_pulang, ...rest }) => rest),
       };
     } catch (error) {
       console.error('[ApiService] getAttendanceRecords error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Ambil catatan absensi khusus milik pegawai yang sedang login
+   * @param {number|string} employeeId 
+   * @param {string|null} date 
+   * @param {number|null} limit 
+   * @param {number|null} offset 
+   */
+  static async getMyAttendance(employeeId, date = null, limit = null, offset = null) {
+    try {
+      const empNum = Number(employeeId) || 1;
+      const res = await this.executeRequest('get_my_attendance', {
+        employee_id: empNum,
+        employeeId: empNum,
+        date,
+        limit,
+        offset,
+      }, true);
+      if (res) return res;
+
+      let records = MOCK_ATTENDANCES.filter(a => Number(a.employee_id) === Number(employeeId));
+      if (date && date.trim() !== '') {
+        records = records.filter(r => r.createdAt.startsWith(date.trim()));
+      }
+      if (limit && limit > 0) {
+        const start = offset || 0;
+        records = records.slice(start, start + limit);
+      }
+
+      return {
+        success: true,
+        data: records.map(({ foto_absen_masuk, foto_absen_pulang, ...rest }) => rest),
+      };
+    } catch (error) {
+      console.error('[ApiService] getMyAttendance error:', error);
       return { success: false, error: error?.message };
     }
   }
@@ -339,14 +690,9 @@ export class ApiService {
    */
   static async getAttendanceDetail(id) {
     try {
-      if (this.isTauriAvailable()) {
-        return await window.__TAURI__.core.invoke('get_attendance_detail', { id: Number(id) });
-      }
+      const res = await this.executeRequest('get_attendance_detail', { id: Number(id) }, false);
+      if (res) return res;
 
-      const serverRes = await this.callServerApi('get_attendance_detail', { id: Number(id) });
-      if (serverRes) return serverRes;
-
-      await new Promise((resolve) => setTimeout(resolve, 150));
       const record = MOCK_ATTENDANCES.find(r => r.id === Number(id));
       if (!record) {
         return { success: false, error: 'Data absensi tidak ditemukan' };
@@ -363,21 +709,41 @@ export class ApiService {
   }
 
   /**
-   * Ambil daftar seluruh pegawai
+   * Ambil daftar pegawai terpaginasi (Admin)
+   * @param {number} [page]
+   * @param {number} [pageSize]
+   * @param {string|null} [search]
+   * @param {string|null} [date]
+   * @param {boolean} [all]
    */
-  static async getEmployeeList() {
+  static async getEmployeeList(page = 1, pageSize = 10, search = null, date = null, all = false) {
     try {
-      if (this.isTauriAvailable()) {
-        return await window.__TAURI__.core.invoke('get_employee_list');
-      }
+      const sizeNum = Math.max(1, Number(pageSize) || 10);
+      const pageNum = Math.max(1, Number(page) || 1);
+      const payload = {
+        page: pageNum,
+        pageSize: sizeNum,
+        page_size: sizeNum,
+        limit: sizeNum,
+        search: search || null,
+        date: date || null,
+        all: Boolean(all),
+      };
+      const res = await this.executeRequest('get_employee_list', payload, true);
+      if (res) return res;
 
-      const serverRes = await this.callServerApi('get_employee_list');
-      if (serverRes) return serverRes;
-
-      await new Promise((resolve) => setTimeout(resolve, 300));
       return {
         success: true,
-        data: [...MOCK_EMPLOYEES],
+        data: {
+          records: MOCK_EMPLOYEES.map(({ password, password_hint, ...rest }) => rest),
+          total_records: MOCK_EMPLOYEES.length,
+          page: pageNum,
+          pageSize: sizeNum,
+          page_size: sizeNum,
+          total_pages: Math.ceil(MOCK_EMPLOYEES.length / sizeNum) || 1,
+          stats: { total: MOCK_EMPLOYEES.length, aktif: MOCK_EMPLOYEES.length, nonaktif: 0, pria: 1, wanita: 0 },
+          addition_log: []
+        },
       };
     } catch (error) {
       console.error('[ApiService] getEmployeeList error:', error);
@@ -390,14 +756,9 @@ export class ApiService {
    */
   static async createEmployee(payload) {
     try {
-      if (this.isTauriAvailable()) {
-        return await window.__TAURI__.core.invoke('create_employee', { payload });
-      }
+      const res = await this.executeRequest('create_employee', { payload }, false);
+      if (res) return res;
 
-      const serverRes = await this.callServerApi('create_employee', { payload });
-      if (serverRes) return serverRes;
-
-      await new Promise((resolve) => setTimeout(resolve, 300));
       const existing = MOCK_EMPLOYEES.find(e => e.username.toLowerCase() === payload.username.toLowerCase());
       if (existing) {
         return { success: false, error: `Username '${payload.username}' sudah digunakan oleh pegawai lain.` };
@@ -429,14 +790,9 @@ export class ApiService {
    */
   static async updateEmployee(payload) {
     try {
-      if (this.isTauriAvailable()) {
-        return await window.__TAURI__.core.invoke('update_employee', { payload });
-      }
+      const res = await this.executeRequest('update_employee', { payload }, false);
+      if (res) return res;
 
-      const serverRes = await this.callServerApi('update_employee', { payload });
-      if (serverRes) return serverRes;
-
-      await new Promise((resolve) => setTimeout(resolve, 300));
       const dup = MOCK_EMPLOYEES.find(e => e.id !== Number(payload.id) && e.username.toLowerCase() === payload.username.toLowerCase());
       if (dup) {
         return { success: false, error: `Username '${payload.username}' sudah digunakan oleh pegawai lain.` };
@@ -459,14 +815,9 @@ export class ApiService {
    */
   static async deleteEmployee(id) {
     try {
-      if (this.isTauriAvailable()) {
-        return await window.__TAURI__.core.invoke('delete_employee', { id: Number(id) });
-      }
+      const res = await this.executeRequest('delete_employee', { id: Number(id) }, false);
+      if (res) return res;
 
-      const serverRes = await this.callServerApi('delete_employee', { id: Number(id) });
-      if (serverRes) return serverRes;
-
-      await new Promise((resolve) => setTimeout(resolve, 300));
       const idx = MOCK_EMPLOYEES.findIndex(e => e.id === Number(id));
       if (idx !== -1) {
         MOCK_EMPLOYEES.splice(idx, 1);
@@ -485,14 +836,9 @@ export class ApiService {
    */
   static async deleteAttendance(id) {
     try {
-      if (this.isTauriAvailable()) {
-        return await window.__TAURI__.core.invoke('delete_attendance', { id: Number(id) });
-      }
+      const res = await this.executeRequest('delete_attendance', { id: Number(id) }, false);
+      if (res) return res;
 
-      const serverRes = await this.callServerApi('delete_attendance', { id: Number(id) });
-      if (serverRes) return serverRes;
-
-      await new Promise((resolve) => setTimeout(resolve, 300));
       const idx = MOCK_ATTENDANCES.findIndex(a => a.id === Number(id));
       if (idx !== -1) {
         MOCK_ATTENDANCES.splice(idx, 1);
@@ -506,21 +852,41 @@ export class ApiService {
   }
 
   /**
-   * Ambil daftar seluruh user (tabel users)
+   * Ambil daftar seluruh user terpaginasi (tabel users)
+   * @param {number} [page]
+   * @param {number} [pageSize]
+   * @param {string|null} [search]
+   * @param {string|null} [date]
+   * @param {boolean} [all]
    */
-  static async getUserList() {
+  static async getUserList(page = 1, pageSize = 10, search = null, date = null, all = false) {
     try {
-      if (this.isTauriAvailable()) {
-        return await window.__TAURI__.core.invoke('get_user_list');
-      }
+      const sizeNum = Math.max(1, Number(pageSize) || 10);
+      const pageNum = Math.max(1, Number(page) || 1);
+      const payload = {
+        page: pageNum,
+        pageSize: sizeNum,
+        page_size: sizeNum,
+        limit: sizeNum,
+        search: search || null,
+        date: date || null,
+        all: Boolean(all),
+      };
+      const res = await this.executeRequest('get_user_list', payload, true);
+      if (res) return res;
 
-      const serverRes = await this.callServerApi('get_user_list');
-      if (serverRes) return serverRes;
-
-      await new Promise((resolve) => setTimeout(resolve, 300));
       return {
         success: true,
-        data: [...MOCK_USERS],
+        data: {
+          records: MOCK_USERS.map(({ password, password_hint, ...rest }) => rest),
+          total_records: MOCK_USERS.length,
+          page: pageNum,
+          pageSize: sizeNum,
+          page_size: sizeNum,
+          total_pages: Math.ceil(MOCK_USERS.length / sizeNum) || 1,
+          stats: { total: MOCK_USERS.length, aktif: MOCK_USERS.length, nonaktif: 0, baru: 1 },
+          addition_log: []
+        },
       };
     } catch (error) {
       console.error('[ApiService] getUserList error:', error);
@@ -533,14 +899,9 @@ export class ApiService {
    */
   static async createUser(payload) {
     try {
-      if (this.isTauriAvailable()) {
-        return await window.__TAURI__.core.invoke('create_user', { payload });
-      }
+      const res = await this.executeRequest('create_user', { payload }, false);
+      if (res) return res;
 
-      const serverRes = await this.callServerApi('create_user', { payload });
-      if (serverRes) return serverRes;
-
-      await new Promise((resolve) => setTimeout(resolve, 300));
       const existing = MOCK_USERS.find(u => u.username.toLowerCase() === payload.username.toLowerCase());
       if (existing) {
         return { success: false, error: `Username '${payload.username}' sudah digunakan oleh pengguna lain.` };
@@ -570,14 +931,9 @@ export class ApiService {
    */
   static async updateUser(payload) {
     try {
-      if (this.isTauriAvailable()) {
-        return await window.__TAURI__.core.invoke('update_user', { payload });
-      }
+      const res = await this.executeRequest('update_user', { payload }, false);
+      if (res) return res;
 
-      const serverRes = await this.callServerApi('update_user', { payload });
-      if (serverRes) return serverRes;
-
-      await new Promise((resolve) => setTimeout(resolve, 300));
       const dup = MOCK_USERS.find(e => e.id !== Number(payload.id) && e.username.toLowerCase() === payload.username.toLowerCase());
       if (dup) {
         return { success: false, error: `Username '${payload.username}' sudah digunakan oleh pengguna lain.` };
@@ -600,14 +956,9 @@ export class ApiService {
    */
   static async deleteUser(id) {
     try {
-      if (this.isTauriAvailable()) {
-        return await window.__TAURI__.core.invoke('delete_user', { id: Number(id) });
-      }
+      const res = await this.executeRequest('delete_user', { id: Number(id) }, false);
+      if (res) return res;
 
-      const serverRes = await this.callServerApi('delete_user', { id: Number(id) });
-      if (serverRes) return serverRes;
-
-      await new Promise((resolve) => setTimeout(resolve, 300));
       if (Number(id) === 1) {
         return { success: false, error: 'Akun administrator utama tidak dapat dihapus.' };
       }
@@ -629,14 +980,9 @@ export class ApiService {
    */
   static async exportAttendanceCsv(date = null) {
     try {
-      if (this.isTauriAvailable()) {
-        return await window.__TAURI__.core.invoke('export_attendance_csv', { date });
-      }
+      const res = await this.executeRequest('export_attendance_csv', { date }, false);
+      if (res) return res;
 
-      const serverRes = await this.callServerApi('export_attendance_csv', { date });
-      if (serverRes) return serverRes;
-
-      await new Promise((resolve) => setTimeout(resolve, 350));
       let records = [...MOCK_ATTENDANCES];
       if (date && date.trim() !== '') {
         records = records.filter(r => r.createdAt.startsWith(date.trim()));
@@ -658,21 +1004,103 @@ export class ApiService {
   }
 
   /**
+   * Mengambil binary bytes foto absensi secara on-demand via IPC binary Response
+   * @param {number} id - Attendance ID
+   * @param {'masuk'|'pulang'} tipe - Tipe absen
+   * @returns {Promise<Blob|null>}
+   */
+  static async getAttendancePhoto(id, tipe) {
+    try {
+      const cacheKey = `${Number(id)}_${String(tipe)}`;
+      if (!ApiService._photoBlobCache) ApiService._photoBlobCache = new Map();
+      if (ApiService._photoBlobCache.has(cacheKey)) {
+        return ApiService._photoBlobCache.get(cacheKey);
+      }
+
+      const storeCache = (blob) => {
+        if (blob && blob.size > 0) {
+          if (ApiService._photoBlobCache.size >= 40) {
+            const firstKey = ApiService._photoBlobCache.keys().next().value;
+            if (firstKey !== undefined) ApiService._photoBlobCache.delete(firstKey);
+          }
+          ApiService._photoBlobCache.set(cacheKey, blob);
+        }
+        return blob;
+      };
+
+      const tauriInvoke = ApiService.getTauriInvoke();
+      if (tauriInvoke) {
+        const responseBytes = await tauriInvoke('get_attendance_photo', {
+          id: Number(id),
+          tipe: String(tipe),
+        });
+        if (!responseBytes) return null;
+        const u8 = responseBytes instanceof Uint8Array ? responseBytes : new Uint8Array(responseBytes);
+        if (u8.length === 0) return null;
+        const blob = new Blob([u8], { type: 'image/jpeg' });
+        console.info(`[API Payload] get_attendance_photo -> ${(blob.size / 1024).toFixed(2)} KB (${blob.size} bytes)`);
+        return storeCache(blob);
+      }
+
+      // Preview server (Web)
+      const session = typeof sessionManager !== 'undefined' ? sessionManager.getSession() : null;
+      const headers = {};
+      if (session?.session_id) {
+        headers['X-Session-ID'] = session.session_id;
+      }
+      const res = await fetch(`/api/attendance/photo?id=${id}&tipe=${tipe}`, { headers });
+      if (res.ok && res.status !== 204) {
+        const blob = await res.blob();
+        if (blob && blob.size > 0 && (blob.type.startsWith('image/') || blob.type === 'application/octet-stream')) {
+          console.info(`[API Payload] get_attendance_photo -> ${(blob.size / 1024).toFixed(2)} KB (${blob.size} bytes)`);
+          return storeCache(blob);
+        }
+      }
+      return null;
+    } catch (error) {
+      console.warn('[ApiService] getAttendancePhoto error:', error);
+      return null;
+    }
+  }
+
+  /**
    * Merekam absensi baru (masuk / pulang) dengan foto webcam
    * Sesuai alur: "Jam Absen Masuk dan Pulang otomatis berdasarkan waktu sistem"
+   * Mendukung binary Blob / foto_bytes tanpa konversi base64 string
    */
   static async recordAttendance(payload) {
     try {
-      if (this.isTauriAvailable()) {
-        return await window.__TAURI__.core.invoke('record_attendance', { payload });
+      let fotoBytes = null;
+      if (payload.foto_blob instanceof Blob) {
+        const buf = await payload.foto_blob.arrayBuffer();
+        fotoBytes = Array.from(new Uint8Array(buf));
+      } else if (payload.foto_bytes) {
+        fotoBytes = Array.from(payload.foto_bytes);
       }
 
-      const serverRes = await this.callServerApi('record_attendance', { payload });
-      if (serverRes) return serverRes;
+      const reqPayload = {
+        employee_id: Number(payload.employee_id),
+        tipe: payload.tipe,
+        jam: payload.jam,
+        foto_bytes: fotoBytes,
+        foto: payload.foto || null,
+      };
 
-      await new Promise((resolve) => setTimeout(resolve, 400));
+      const tauriInvoke = ApiService.getTauriInvoke();
+      if (tauriInvoke) {
+        const res = await tauriInvoke('record_attendance', { payload: reqPayload });
+        logPayloadSize('record_attendance', res);
+        return res;
+      }
+
+      const serverRes = await this.callServerApi('record_attendance', reqPayload);
+      if (serverRes) {
+        logPayloadSize('record_attendance', serverRes);
+        return serverRes;
+      }
+
       const emp = MOCK_EMPLOYEES.find(e => e.id === payload.employee_id) || { name: 'Pegawai Kanwil', username: 'pegawai' };
-      const nowStr = payload.jam || new Date().toISOString();
+      const nowStr = payload.jam || new Date().toTimeString().slice(0, 8);
       const today = new Date().toISOString().slice(0, 10);
 
       let record = MOCK_ATTENDANCES.find(a => a.employee_id === payload.employee_id && a.createdAt.startsWith(today));
@@ -717,14 +1145,177 @@ export class ApiService {
         }
       }
 
-      return {
+      const res = {
         success: true,
         data: record,
         message: payload.tipe === 'masuk' ? 'Absen masuk berhasil dicatat!' : 'Absen pulang berhasil dicatat!',
       };
+      logPayloadSize('record_attendance', res);
+      return res;
     } catch (error) {
       console.error('[ApiService] recordAttendance error:', error);
       return { success: false, error: error?.message };
     }
   }
+
+  /**
+   * Cadangkan berkas database SQLite (.db)
+   */
+  static async backupDatabase() {
+    try {
+      const res = await this.executeRequest('backup_database', {}, false);
+      if (res) return res;
+
+      return {
+        success: true,
+        data: 'absensi_backup_preview.db',
+        message: 'Database berhasil dicadangkan',
+      };
+    } catch (error) {
+      console.error('[ApiService] backupDatabase error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Pengecekan pembaruan aplikasi ke server
+   * @param {boolean} [manual]
+   */
+  static async checkUpdate(manual = false) {
+    try {
+      const res = await this.executeRequest('check_update', { manual }, false);
+      if (res) return res;
+
+      return {
+        success: true,
+        data: {
+          update_available: false,
+          current_version: '1.0.9',
+          latest_version: '1.0.9',
+          download_url: '',
+          last_checked: new Date().toISOString(),
+        },
+        message: 'Aplikasi sudah versi terbaru (Mock).',
+      };
+    } catch (error) {
+      console.error('[ApiService] checkUpdate error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Ambil pengaturan auto-update dan status terakhir
+   */
+  static async getUpdateSettings() {
+    try {
+      const res = await this.executeRequest('get_update_settings', {}, false);
+      if (res) return res;
+
+      return {
+        success: true,
+        data: {
+          check_interval_minutes: 60,
+          update_server_url: 'http://localhost:3000/api/check-update',
+          supabase_url: 'https://ezfhxwlbsptwkcjvhpgj.supabase.co',
+          supabase_secret_key: '',
+          last_update_check: null,
+          current_version: '1.0.9',
+          cached_update_info: null,
+        },
+      };
+    } catch (error) {
+      console.error('[ApiService] getUpdateSettings error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Simpan pengaturan auto-update
+   * @param {{ check_interval_minutes: number, update_server_url: string, supabase_url?: string, supabase_secret_key?: string }} settings
+   */
+  static async saveUpdateSettings(settings) {
+    try {
+      const res = await this.executeRequest('save_update_settings', { req: settings }, false);
+      if (res) return res;
+
+      return { success: true, message: 'Pengaturan pembaruan berhasil disimpan (Mock).' };
+    } catch (error) {
+      console.error('[ApiService] saveUpdateSettings error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Ambil daftar hari libur (Management Hari)
+   */
+  static async getHolidays() {
+    try {
+      const res = await this.executeRequest('get_holidays', {}, true);
+      if (res) return res;
+      const local = JSON.parse(localStorage.getItem('app_holidays_mock') || '[]');
+      return { success: true, data: Array.isArray(local) ? local : [] };
+    } catch (error) {
+      console.error('[ApiService] getHolidays error:', error);
+      return { success: false, error: error?.message, data: [] };
+    }
+  }
+
+  /**
+   * Terapkan / perbarui hari libur pada tanggal tertentu
+   * @param {string} tanggal YYYY-MM-DD
+   * @param {string} description
+   */
+  static async upsertHoliday(tanggal, description = '') {
+    try {
+      const res = await this.executeRequest('upsert_holiday', { tanggal, description }, false);
+      if (res) return res;
+      const list = JSON.parse(localStorage.getItem('app_holidays_mock') || '[]');
+      const idx = list.findIndex(x => x.tanggal === tanggal);
+      const item = { id: idx >= 0 ? list[idx].id : Date.now(), tanggal, description, created_at: new Date().toISOString() };
+      if (idx >= 0) list[idx] = item;
+      else list.unshift(item);
+      localStorage.setItem('app_holidays_mock', JSON.stringify(list));
+      return { success: true, data: item };
+    } catch (error) {
+      console.error('[ApiService] upsertHoliday error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Hapus hari libur berdasarkan tanggal (YYYY-MM-DD)
+   * @param {string} tanggal
+   */
+  static async deleteHoliday(tanggal) {
+    try {
+      const res = await this.executeRequest('delete_holiday', { tanggal }, false);
+      if (res) return res;
+      const list = JSON.parse(localStorage.getItem('app_holidays_mock') || '[]').filter(x => x.tanggal !== tanggal);
+      localStorage.setItem('app_holidays_mock', JSON.stringify(list));
+      return { success: true, data: true };
+    } catch (error) {
+      console.error('[ApiService] deleteHoliday error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Unduh dan jalankan installer pembaruan di latar belakang
+   * @param {string} downloadUrl
+   */
+  static async downloadAndInstallUpdate(downloadUrl) {
+    try {
+      const res = await this.executeRequest('download_and_install_update', { downloadUrl }, false);
+      if (res) return res;
+
+      return { success: true, message: 'Installer berhasil diluncurkan (Mock).' };
+    } catch (error) {
+      console.error('[ApiService] downloadAndInstallUpdate error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.ApiService = ApiService;
 }

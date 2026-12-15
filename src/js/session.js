@@ -27,6 +27,7 @@ function isPageReload() {
 export class SessionManager {
   constructor() {
     this.sessionKey = SESSION_STORAGE_KEY;
+    this._cachedSession = undefined;
     this.enforceAppClosePolicy();
   }
 
@@ -39,9 +40,11 @@ export class SessionManager {
       // Selalu bersihkan residu sesi di localStorage jika ada
       localStorage.removeItem(this.sessionKey);
 
-      // Jika BUKAN reload (misal buka tab baru, reopen aplikasi setelah ditutup)
-      if (!isPageReload()) {
+      // Jika BUKAN reload (misal buka tab baru, reopen aplikasi setelah ditutup) atau jika di rute login
+      const hash = typeof window !== 'undefined' ? window.location.hash : '';
+      if (!isPageReload() || hash === '#/login') {
         sessionStorage.removeItem(this.sessionKey);
+        this._cachedSession = null;
         document.documentElement.classList.remove('authenticated-session');
       }
     } catch (e) {
@@ -55,7 +58,7 @@ export class SessionManager {
    * @param {boolean} remember Apakah opsi "Ingat Saya" dicentang
    * @param {string|null} initialTab Tab aktif awal
    */
-  saveSession(user, remember = false, initialTab = null) {
+  saveSession(user, remember = false, initialTab = null, sessionId = null) {
     const isEmployee = user.role === 'employee';
     const defaultTab = isEmployee ? 'employee-absen' : 'dashboard';
 
@@ -69,17 +72,18 @@ export class SessionManager {
         gender: user.gender || null,
         phone: user.phone || null,
       },
+      session_id: sessionId || user.session_id || null,
       remember: Boolean(remember),
       activeTab: initialTab || defaultTab,
       loginAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24 jam dalam sesi aktif
     };
 
-    const serialized = JSON.stringify(sessionData);
+    this._cachedSession = sessionData;
 
     try {
       // Simpan HANYA di sessionStorage agar saat aplikasi ditutup sesi otomatis hilang
-      sessionStorage.setItem(this.sessionKey, serialized);
+      sessionStorage.setItem(this.sessionKey, JSON.stringify(sessionData));
       // Pastikan localStorage bersih dari sesi login
       localStorage.removeItem(this.sessionKey);
     } catch (err) {
@@ -93,17 +97,21 @@ export class SessionManager {
   }
 
   /**
-   * Ambil data sesi yang tersimpan dan valid dari sessionStorage
+   * Ambil data sesi yang tersimpan dan valid (di-cache di memori untuk performa O(1))
    * @returns {{user: any, activeTab: string, remember: boolean, expiresAt: string}|null}
    */
   getSession() {
+    if (this._cachedSession !== undefined) {
+      return this._cachedSession;
+    }
+
     try {
       const raw = sessionStorage.getItem(this.sessionKey);
       if (!raw) {
-        // Pastikan tidak ada residu di localStorage
         if (localStorage.getItem(this.sessionKey)) {
           localStorage.removeItem(this.sessionKey);
         }
+        this._cachedSession = null;
         return null;
       }
 
@@ -138,6 +146,7 @@ export class SessionManager {
         }
       }
 
+      this._cachedSession = session;
       return session;
     } catch (e) {
       console.error('[SessionManager] Gagal mem-parse sesi:', e);
@@ -179,11 +188,13 @@ export class SessionManager {
   updateActiveTab(tabName) {
     const session = this.getSession();
     if (!session) return;
+    if (session.activeTab === tabName) return; // Tab tidak berubah, zero work
 
     session.activeTab = tabName;
-    const serialized = JSON.stringify(session);
+    this._cachedSession = session;
+
     try {
-      sessionStorage.setItem(this.sessionKey, serialized);
+      sessionStorage.setItem(this.sessionKey, JSON.stringify(session));
       localStorage.removeItem(this.sessionKey);
     } catch (err) {
       console.error('[SessionManager] Gagal mengupdate activeTab:', err);
@@ -223,9 +234,10 @@ export class SessionManager {
       session.user.username = session.user.username.split('@')[0];
     }
 
-    const serialized = JSON.stringify(session);
+    this._cachedSession = session;
+
     try {
-      sessionStorage.setItem(this.sessionKey, serialized);
+      sessionStorage.setItem(this.sessionKey, JSON.stringify(session));
       localStorage.removeItem(this.sessionKey);
     } catch (err) {
       console.error('[SessionManager] Gagal mengupdate session user:', err);
@@ -236,6 +248,7 @@ export class SessionManager {
    * Hapus seluruh sesi login (Logout)
    */
   clearSession() {
+    this._cachedSession = null;
     try {
       sessionStorage.removeItem(this.sessionKey);
       localStorage.removeItem(this.sessionKey);
@@ -256,6 +269,8 @@ export class SessionManager {
       '#/riwayat': { tab: 'riwayat', protected: true, role: 'admin' },
       '#/pegawai': { tab: 'pegawai', protected: true, role: 'admin' },
       '#/users': { tab: 'users', protected: true, role: 'admin' },
+      '#/management-hari': { tab: 'management-hari', protected: true, role: 'admin' },
+      '#/settings': { tab: 'settings', protected: true, role: 'admin' },
       '#/export': { tab: 'riwayat', protected: true, role: 'admin' },
       '#/absen': { tab: 'employee-absen', protected: true, role: 'employee' },
       '#/riwayat-pribadi': { tab: 'employee-riwayat', protected: true, role: 'employee' },
@@ -272,6 +287,8 @@ export class SessionManager {
       case 'riwayat': return '#/riwayat';
       case 'pegawai': return '#/pegawai';
       case 'users': return '#/users';
+      case 'management-hari': return '#/management-hari';
+      case 'settings': return '#/settings';
       case 'export': return '#/riwayat';
       case 'employee-absen': return '#/absen';
       case 'employee-riwayat': return '#/riwayat-pribadi';

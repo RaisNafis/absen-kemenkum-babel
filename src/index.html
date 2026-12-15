@@ -3,9 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-    <title>Masuk | Absen Magang Kanwil Babel</title>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: asset: https://asset.localhost; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; media-src 'self' blob: mediastream: data:; object-src 'none'; base-uri 'self';" />
+    <title>Masuk | Absen Kemenkum Babel</title>
     <link rel="icon" type="image/png" href="assets/img/logokemenkum.png" />
     <script>
+      // Global Error Suppressor untuk script ekstensi browser pihak ketiga (content scripts)
+      window.addEventListener('error', function(e) {
+        if (e && e.filename && (e.filename.includes('dymvgb96d') || e.filename.includes('chrome-extension:'))) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return true;
+        }
+      }, true);
       // Anti-flicker tema: Terapkan tema gelap secara instan tanpa flash/kedipan biru
       (function() {
         try {
@@ -21,13 +30,35 @@
           document.documentElement.classList.add('dark');
         }
       })();
+
+      // ========================================================================
+      // GLOBAL APP VERSION (Satu Variabel Global untuk Seluruh Tampilan Aplikasi)
+      // Cukup ubah nilai APP_VERSION di sini, seluruh antarmuka (Login, Sidebar,
+      // Tautan Update, Alert Dialog) otomatis tersinkronisasi serempak.
+      // ========================================================================
+      window.APP_VERSION = '1.0.9';
+      window.APP_NAME = 'Absen Kemenkum Babel';
+      (function() {
+        function syncVersionNow() {
+          const v = window.APP_VERSION || '1.0.9';
+          const n = window.APP_NAME || 'Absen Kemenkum Babel';
+          const loginSpan = document.querySelector('#login-app-version span');
+          if (loginSpan) loginSpan.textContent = n + ' V.' + v;
+          const sideSpan = document.querySelector('.sidebar-version .version-text');
+          if (sideSpan) sideSpan.textContent = n + ' V.' + v;
+          const sideBox = document.querySelector('.sidebar-version');
+          if (sideBox) sideBox.setAttribute('title', n + ' V.' + v);
+          const badgeVer = document.getElementById('settings-current-version-badge');
+          if (badgeVer) badgeVer.textContent = 'V.' + v;
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', syncVersionNow);
+        } else {
+          syncVersionNow();
+        }
+      })();
     </script>
-    <!-- Google Fonts: Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="assets/css/styles.css?v=61" />
-    <link rel="stylesheet" href="assets/css/mobile.css?v=1" />
+    <!-- CSS (fonts, tailwind, styles) diimpor via Vite entry point src/js/main.js -->
     <style>
       /* Universal Typography: Inter UI Font */
       *, *::before, *::after, html, body, input, button, select, textarea {
@@ -71,7 +102,7 @@
 
       .nav-item {
         color: #A1A1AA;
-        transition: all 0.2s ease;
+        transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
       }
       .nav-item svg {
         stroke: #A1A1AA;
@@ -93,6 +124,17 @@
       }
       .nav-item.active svg {
         stroke: #FFFFFF !important;
+      }
+      .sb-item.active svg,
+      .sb-item[aria-current="page"] svg,
+      #sb .sb-item.active svg,
+      #sb button.sb-item.active svg {
+        stroke: #FFFFFF !important;
+        color: #FFFFFF !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        position: relative !important;
+        z-index: 35 !important;
       }
       .modern-table th {
         background-color: #0C0C0E !important;
@@ -182,49 +224,6 @@
       html.light .sidebar-user-name {
         color: #0f172a;
       }
-      /* Tombol Logout Sidebar (Icon Minimalis di Ujung Kanan Profil) */
-      .sidebar-logout-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 34px;
-        height: 34px;
-        border-radius: 8px;
-        background-color: transparent;
-        border: 1px solid transparent;
-        color: #A1A1AA;
-        cursor: pointer;
-        transition: all 0.2s ease;
-      }
-      .sidebar-logout-btn:hover {
-        background-color: #18181B;
-        border-color: #27272A;
-        color: #FFFFFF;
-      }
-      .sidebar-logout-btn:active {
-        transform: scale(0.95);
-      }
-      .sidebar-logout-btn svg {
-        stroke: #A1A1AA;
-        transition: stroke 0.2s ease;
-      }
-      .sidebar-logout-btn:hover svg {
-        stroke: #FFFFFF;
-      }
-      html.light .sidebar-logout-btn {
-        color: #64748b;
-      }
-      html.light .sidebar-logout-btn:hover {
-        background-color: #f1f5f9;
-        border-color: #cbd5e1;
-        color: #0f172a;
-      }
-      html.light .sidebar-logout-btn svg {
-        stroke: #64748b;
-      }
-      html.light .sidebar-logout-btn:hover svg {
-        stroke: #0f172a;
-      }
 
       /* Tombol Reset Filter Tanggal dengan Transisi Halus (Smooth Expansion & Fade) */
       .filter-reset-btn {
@@ -286,7 +285,6 @@
       .tab-content-section {
         opacity: 1;
         animation: tabFadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        will-change: transform, opacity;
       }
       @keyframes tabFadeSlideIn {
         0% {
@@ -339,12 +337,12 @@
                     border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
                     box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
                     background-color 0.22s ease !important;
-        will-change: transform, box-shadow;
       }
       .stat-card:hover {
         border-color: #2E2E34 !important;
         transform: translateY(-2px) !important;
         box-shadow: 0 14px 30px -6px rgba(0, 0, 0, 0.7) !important;
+        will-change: transform;
       }
       .stat-card .stat-icon-wrapper {
         transition: background-color 0.22s ease,
@@ -362,6 +360,7 @@
         border-color: #cbd5e1;
         transform: translateY(-2px) !important;
         box-shadow: 0 8px 20px 0 rgba(0, 0, 0, 0.08);
+        will-change: transform;
       }
 
       /* 3. AMOLED Chart Cards & Smooth Modern Hover Transitions (Tanpa Efek Scale) */
@@ -374,12 +373,12 @@
                     border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
                     box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
                     background-color 0.22s ease !important;
-        will-change: transform, box-shadow;
       }
       .chart-card:hover {
         border-color: #2E2E34 !important;
         transform: translateY(-2px) !important;
         box-shadow: 0 14px 30px -6px rgba(0, 0, 0, 0.7) !important;
+        will-change: transform;
       }
       html.light .chart-card {
         background-color: #ffffff;
@@ -472,6 +471,220 @@
       }
       .btn-table-export:active {
         transform: translateY(0) scale(0.98) !important;
+      }
+
+      /* Button Backup Database (Default theme coloring, scale-only active click) */
+      .btn-backup-db {
+        background-color: #121214;
+        border: 1px solid #27272A;
+        color: #D4D4D8;
+        transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+      }
+      .btn-backup-db:hover {
+        background-color: #18181B !important;
+        border-color: #3f3f46 !important;
+        color: #FFFFFF !important;
+      }
+      .btn-backup-db:active {
+        transform: scale(0.95) !important;
+      }
+      html.light .btn-backup-db {
+        background-color: #F4F4F5 !important;
+        border-color: #E4E4E7 !important;
+        color: #3F3F46 !important;
+      }
+      html.light .btn-backup-db:hover {
+        background-color: #E4E4E7 !important;
+        border-color: #D4D4D8 !important;
+        color: #18181B !important;
+      }
+      html.light .btn-backup-db:active {
+        transform: scale(0.95) !important;
+      }
+
+      /* Status Kehadiran: teks 'Tidak Hadir' & 'Terlambat' warna merah, 'Libur' warna kuning */
+      .status-tidak-hadir,
+      .modern-table td .status-tidak-hadir,
+      .text-tidak-hadir,
+      .status-terlambat,
+      .modern-table td .status-terlambat {
+        color: #EF4444 !important;
+        -webkit-text-fill-color: #EF4444 !important;
+        font-weight: 500 !important;
+      }
+      html.light .status-tidak-hadir,
+      html.light .modern-table td .status-tidak-hadir,
+      html.light .text-tidak-hadir,
+      html.light .status-terlambat,
+      html.light .modern-table td .status-terlambat {
+        color: #DC2626 !important;
+        -webkit-text-fill-color: #DC2626 !important;
+        font-weight: 500 !important;
+      }
+      .status-libur,
+      .modern-table td .status-libur {
+        color: #FACC15 !important;
+        -webkit-text-fill-color: #FACC15 !important;
+        font-weight: 600 !important;
+      }
+      html.light .status-libur,
+      html.light .modern-table td .status-libur {
+        color: #CA8A04 !important;
+        -webkit-text-fill-color: #CA8A04 !important;
+        font-weight: 600 !important;
+      }
+
+      /* Tautan Text Link Update di Bawah Versi */
+      .sidebar-update-link-wrapper {
+        padding: 0 18px 8px 18px;
+        display: flex;
+        align-items: center;
+      }
+      .sidebar-update-link {
+        display: inline-block;
+        background: transparent !important;
+        background-color: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: #FFFFFF !important;
+        -webkit-text-fill-color: #FFFFFF !important;
+        text-decoration: underline !important;
+        text-underline-offset: 3px;
+        cursor: pointer;
+        user-select: none;
+        outline: none !important;
+        box-shadow: none !important;
+        transition: opacity 0.18s ease;
+      }
+      .sidebar-update-link:hover {
+        color: #FFFFFF !important;
+        -webkit-text-fill-color: #FFFFFF !important;
+        opacity: 0.82;
+      }
+      .sidebar-update-link:active {
+        color: #FFFFFF !important;
+        -webkit-text-fill-color: #FFFFFF !important;
+        opacity: 0.65;
+      }
+      html.light .sidebar-update-link {
+        color: #0F172A !important;
+        -webkit-text-fill-color: #0F172A !important;
+      }
+      #sb[data-collapsed="true"] .sidebar-update-link-wrapper {
+        display: none !important;
+      }
+
+      /* Sidebar App Version Footer */
+      .sidebar-version {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 18px;
+        color: #A1A1AA;
+        transition: all 0.2s ease;
+      }
+      .sidebar-version img {
+        width: 15px;
+        height: 15px;
+        object-fit: contain;
+        opacity: 0.85;
+        flex-shrink: 0;
+      }
+      .sidebar-version .version-text {
+        font-size: 12px;
+        font-weight: 500;
+        color: #A1A1AA;
+        white-space: nowrap;
+        letter-spacing: -0.01em;
+        transition: opacity 0.18s ease;
+      }
+      #sb[data-collapsed="true"] .sidebar-version {
+        display: none !important;
+      }
+      html.light .sidebar-version,
+      html.light .sidebar-version .version-text {
+        color: #64748B !important;
+      }
+
+      /* Versi Aplikasi & Tautan Update pada Ujung Kanan Bawah Form Login */
+      .login-app-version {
+        position: absolute !important;
+        bottom: 1.5rem !important;
+        right: 2rem !important;
+        z-index: 50 !important;
+        font-size: 12px;
+        font-weight: 500;
+        color: #71717A;
+        letter-spacing: normal;
+        user-select: none;
+        white-space: nowrap;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: flex-end !important;
+      }
+      .login-app-version .version-text {
+        font-size: 12px;
+        font-weight: 500;
+        color: #71717A;
+        pointer-events: none;
+      }
+      .login-update-link {
+        display: none !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+        margin-top: 3px !important;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: #FFFFFF !important;
+        -webkit-text-fill-color: #FFFFFF !important;
+        text-decoration: underline !important;
+        text-underline-offset: 3px;
+        cursor: pointer;
+        user-select: none;
+        outline: none !important;
+        box-shadow: none !important;
+        pointer-events: auto !important;
+        transition: opacity 0.18s ease;
+      }
+      .login-update-link.is-visible {
+        display: inline-block !important;
+      }
+      .login-update-link:hover {
+        color: #FFFFFF !important;
+        -webkit-text-fill-color: #FFFFFF !important;
+        opacity: 0.82;
+      }
+      .login-update-link:active {
+        color: #FFFFFF !important;
+        -webkit-text-fill-color: #FFFFFF !important;
+        opacity: 0.65;
+      }
+      html.light .login-app-version,
+      html.light .login-app-version .version-text {
+        color: #94A3B8 !important;
+      }
+      html.light .login-update-link {
+        color: #0F172A !important;
+        -webkit-text-fill-color: #0F172A !important;
+      }
+      html.light .login-update-link:hover {
+        color: #0F172A !important;
+        -webkit-text-fill-color: #0F172A !important;
+      }
+      @media (max-width: 640px) {
+        .login-app-version {
+          bottom: 1rem !important;
+          right: 1.25rem !important;
+          font-size: 11px;
+        }
+        .login-update-link {
+          font-size: 10.5px;
+        }
       }
 
       /* 7. Input Search & Date Focus Ring Halus */
@@ -574,6 +787,19 @@
       .dashboard-theme-toggle {
         display: none !important;
       }
+      /* Posisi Jam Digital pada Form Login (Pojok Kanan Atas) */
+      #login-realtime-clock {
+        position: absolute !important;
+        top: 1.5rem !important;
+        right: 1.5rem !important;
+        z-index: 30 !important;
+      }
+      @media (min-width: 768px) {
+        #login-realtime-clock {
+          top: 2rem !important;
+          right: 2.5rem !important;
+        }
+      }
       /* Aturan Toggle Ikon Tema (Hanya tampilkan 1 ikon: Moon di Light Mode, Sun di Dark Mode) */
       html.dark #icon-moon,
       html.dark .theme-icon-moon {
@@ -634,6 +860,8 @@
         background-color: #0E0E10 !important;
         border: 1px solid #27272A !important;
         color: #FFFFFF !important;
+        -webkit-text-fill-color: #FFFFFF !important;
+        caret-color: #FFFFFF !important;
         outline: none !important;
         box-shadow: none !important;
       }
@@ -641,6 +869,9 @@
       html.dark .form-control:hover {
         background-color: #121215 !important;
         border-color: #3F3F46 !important;
+        color: #FFFFFF !important;
+        -webkit-text-fill-color: #FFFFFF !important;
+        caret-color: #FFFFFF !important;
       }
       .dark .form-control:focus,
       .dark .form-control:focus-visible,
@@ -648,8 +879,17 @@
       html.dark .form-control:focus-visible {
         background-color: #16161A !important;
         border-color: #71717A !important;
+        color: #FFFFFF !important;
+        -webkit-text-fill-color: #FFFFFF !important;
+        caret-color: #FFFFFF !important;
         outline: none !important;
         box-shadow: none !important;
+      }
+      .dark .form-control::selection,
+      html.dark .form-control::selection {
+        background-color: #2563EB !important;
+        color: #FFFFFF !important;
+        -webkit-text-fill-color: #FFFFFF !important;
       }
 
       /* Chromium / Edge / Safari Autofill State (Dark Mode) */
@@ -714,7 +954,7 @@
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
-        transition: all 0.15s ease !important;
+        transition: background-color 0.15s ease, border-color 0.15s ease !important;
         cursor: pointer !important;
       }
       .custom-checkbox-box:hover {
@@ -770,138 +1010,97 @@
         color: #64748b !important;
       }
     </style>
-    <script src="js/vendor/tailwind.min.js"></script>
-    <script src="js/vendor/sweetalert2.all.min.js"></script>
-    <script src="js/vendor/chart.umd.min.js"></script>
     <script>
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-            },
-            colors: {
-              brand: {
-                bg: '#000000',
-                surface: '#08080a',
-                card: '#08080a',
-                border: '#1e1e22',
-                hover: '#141416',
-                text: '#ffffff',
-                muted: '#a1a1aa'
-              }
-            }
-          }
-        }
-      };
+      // Pastikan residu sesi permanen dibersihkan
+      try {
+        localStorage.removeItem('sedulang_portal_session');
+      } catch (_) {}
     </script>
-    <script>
-      // Anti-flicker & Kebijakan Sesi Penutupan Aplikasi:
-      // Ketika aplikasi baru dibuka / dibuka kembali setelah ditutup (bukan reload F5),
-      // sesi otomatis dibersihkan sehingga pengguna selalu diarahkan ke halaman login.
-      (function() {
-        try {
-          // Bersihkan selalu residu sesi permanen di localStorage jika ada
-          localStorage.removeItem('sedulang_portal_session');
-
-          let isReload = false;
-          try {
-            const navEntries = performance.getEntriesByType && performance.getEntriesByType('navigation');
-            if (navEntries && navEntries.length > 0) {
-              isReload = navEntries[0].type === 'reload';
-            } else if (window.performance && window.performance.navigation) {
-              isReload = window.performance.navigation.type === 1;
-            }
-          } catch (_) {}
-
-          // Jika BUKAN reload (misal: baru buka tab/jendela baru atau buka kembali setelah aplikasi ditutup)
-          if (!isReload) {
-            sessionStorage.removeItem('sedulang_portal_session');
-            document.documentElement.classList.remove('authenticated-session');
-            return;
-          }
-
-          // Jika ini reload (F5) dalam sesi aktif, pulihkan status anti-flicker dari sessionStorage
-          const raw = sessionStorage.getItem('sedulang_portal_session');
-          if (raw) {
-            const s = JSON.parse(raw);
-            if (s && s.user && (!s.expiresAt || new Date(s.expiresAt) > new Date())) {
-              document.documentElement.classList.add('authenticated-session');
-              document.addEventListener('DOMContentLoaded', function() {
-                try {
-                  const u = s.user;
-                  if (u && u.role === 'employee' && u.username === 'rais' && u.name && u.name.toLowerCase().includes('admin')) {
-                    u.name = 'Muhammad Rais Annafis';
-                    u.nama = 'Muhammad Rais Annafis';
-                  }
-                  const dName = u.name || u.nama;
-                  if (dName) {
-                    const elName = document.getElementById('dash-user-name');
-                    if (elName) {
-                      elName.textContent = dName;
-                      elName.title = dName;
-                    }
-                    const elAvatar = document.getElementById('dash-user-avatar');
-                    if (elAvatar) {
-                      const parts = dName.trim().split(/\s+/).filter(Boolean);
-                      const initials = parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : dName.slice(0, 2).toUpperCase();
-                      elAvatar.textContent = initials;
-                    }
-                  }
-                } catch (e) {}
-              });
-            }
-          }
-        } catch (e) {}
-      })();
-    </script>
-    <script type="module" src="js/main.js?v=128" defer></script>
+    <script type="module" src="js/main.js?v=145" defer></script>
   </head>
 
   <body class="w-full h-full m-0 p-0 overflow-hidden bg-slate-50 text-slate-900 dark:bg-black dark:text-[#FFFFFF]">
+    <!-- Global SVG Sprite Definitions (Zero Duplication & Fast Rendering) -->
+    <svg style="display: none;" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="icon-eye" viewBox="0 0 24 24">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </symbol>
+        <symbol id="icon-trash" viewBox="0 0 24 24">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          <line x1="10" y1="11" x2="10" y2="17"></line>
+          <line x1="14" y1="11" x2="14" y2="17"></line>
+        </symbol>
+        <symbol id="icon-edit" viewBox="0 0 24 24">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+        </symbol>
+        <symbol id="icon-calendar" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </symbol>
+        <symbol id="icon-check" viewBox="0 0 24 24">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </symbol>
+        <symbol id="icon-close" viewBox="0 0 24 24">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </symbol>
+        <symbol id="icon-plus" viewBox="0 0 24 24">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </symbol>
+      </defs>
+    </svg>
+
     <!-- Latar Belakang Gedung Halaman Utama (Ambient Blur & Tint) -->
-    <div class="page-ambient-bg fixed inset-0 z-0 overflow-hidden pointer-events-none opacity-40" aria-hidden="true">
-      <img src="assets/img/bg-gedung.jpg" alt="" class="ambient-img w-full h-full object-cover blur-md scale-105" />
+    <div class="page-ambient-bg fixed inset-0 z-0 overflow-hidden pointer-events-none opacity-0" aria-hidden="true" style="display: none !important;">
+      <picture class="ambient-img w-full h-full block">
+        <source srcset="assets/img/bg-gedung.webp" type="image/webp" />
+        <img src="assets/img/bg-gedung.jpg" alt="" class="w-full h-full object-cover blur-md scale-105" />
+      </picture>
       <div class="ambient-overlay absolute inset-0 bg-black/60"></div>
     </div>
 
-    <!-- Kontainer Kartu Utama (Split Layout & Sliding Panel) -->
-    <div class="auth-wrapper relative z-10 w-screen h-screen flex overflow-hidden">
-      <div id="auth-card" class="auth-card w-full h-full flex flex-col md:flex-row bg-white text-slate-900 dark:bg-black dark:text-[#FFFFFF] overflow-hidden">
+    <!-- Kontainer Kartu Utama (Split Layout Desktop) -->
+    <div class="auth-wrapper fixed inset-0 z-10 w-screen h-screen flex overflow-hidden" style="top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; margin: 0 !important; padding: 0 !important;">
+      <div id="auth-card" class="auth-card w-full h-full flex flex-row bg-white text-slate-900 dark:bg-black dark:text-[#FFFFFF] overflow-hidden" style="top: 0 !important; left: 0 !important; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; border: none !important;">
         
         <!-- ================= SISI BRANDING: LOGO & GEDUNG ================= -->
-        <div class="auth-brand-side relative w-full md:w-1/2 h-full p-8 md:p-14 flex flex-col justify-between overflow-hidden z-10">
-          <!-- Background Gedung Kanwil -->
-          <img src="assets/img/bg-gedung.jpg" alt="Gedung Kanwil Kemenkumham Babel" class="brand-bg-img absolute inset-0 w-full h-full object-cover z-0" />
+        <div class="auth-brand-side relative w-[46%] min-w-[360px] max-w-[600px] h-full p-8 md:p-12 flex flex-col justify-between overflow-hidden z-10 shrink-0">
+          <!-- Background Gedung Kanwil (WebP Compressed 58 KB with JPG fallback) -->
+          <picture class="brand-bg-img absolute inset-0 w-full h-full z-0 block">
+            <source srcset="assets/img/bg-gedung.webp" type="image/webp" />
+            <img src="assets/img/bg-gedung.jpg" alt="Gedung Kanwil Kemenkum Babel" class="w-full h-full object-cover" />
+          </picture>
           
-          <!-- Gradient Overlay Khas Kemenkumham (#000633) -->
+          <!-- Gradient Overlay Khas Kemenkum (#000633) -->
           <div class="brand-overlay-tint absolute inset-0 bg-black/45 z-10"></div>
           <div class="brand-overlay-gradient absolute inset-0 bg-gradient-to-t from-black via-black/85 to-transparent z-10"></div>
 
           <!-- Header Logo Pengayoman -->
-          <div class="brand-header relative z-20 flex items-center gap-3.5 mt-4 md:mt-8">
-            <img src="assets/img/logokemenkum.png" alt="Logo Pengayoman Kemenkumham" class="brand-logo h-12 md:h-14 w-auto object-contain drop-shadow-md" />
-            <div class="brand-header-mobile flex flex-col md:hidden">
-              <span class="brand-title-mob text-lg font-bold text-white drop-shadow">Absen Magang</span>
-              <span class="brand-sub-mob text-xs text-white/80">Kanwil Kemenkumham Babel</span>
-            </div>
+          <div class="brand-header relative z-20 flex items-center gap-3.5 mt-4">
+            <img src="assets/img/logokemenkum.png" alt="Logo Pengayoman Kemenkum" class="brand-logo h-12 md:h-14 w-auto object-contain drop-shadow-md" />
           </div>
 
           <!-- Footer Teks Brand & Deskripsi -->
           <div class="brand-footer relative z-20 mt-auto">
-            <h1 class="brand-title hidden md:block text-3xl lg:text-4xl font-extrabold text-white tracking-tight leading-tight drop-shadow-md">Absen Magang</h1>
-            <p class="brand-subtitle hidden md:block text-base lg:text-lg font-medium text-white/90 mt-1.5 drop-shadow">Kanwil Kemenkumham Babel</p>
-            <p class="brand-desc hidden lg:block text-xs text-white/75 leading-relaxed mt-3 max-w-lg drop-shadow">
-              Sistem Informasi Absen Pegawai Terpadu Kantor Wilayah Kementerian Hukum dan HAM Kepulauan Bangka Belitung.
+            <h1 class="brand-title block text-2xl lg:text-3xl font-extrabold text-white tracking-tight leading-tight drop-shadow-md">Absen Kemenkum Babel</h1>
+            <p class="brand-subtitle block text-sm lg:text-base font-medium text-white/90 mt-1 drop-shadow">Kanwil Kemenkum Babel</p>
+            <p class="brand-desc block text-xs text-white/75 leading-relaxed mt-2.5 max-w-lg drop-shadow">
+              Sistem Informasi Presensi Pegawai Terpadu Kantor Wilayah Kementerian Hukum Kepulauan Bangka Belitung.
             </p>
           </div>
         </div>
 
         <!-- ================= SISI FORM: LOGIN ================= -->
-        <div class="auth-form-side relative w-full md:w-1/2 h-full flex items-center justify-center p-6 md:p-14 bg-white text-slate-900 dark:bg-black dark:text-[#FFFFFF] z-10 overflow-hidden transition-colors">
+        <div class="auth-form-side relative flex-1 min-w-0 h-full flex items-center justify-center p-6 md:p-12 bg-white text-slate-900 dark:bg-black dark:text-[#FFFFFF] z-10 overflow-y-auto transition-colors">
           <!-- Realtime Digital Clock pada Ujung Kanan Atas Form Login -->
-          <div id="login-realtime-clock" class="realtime-clock-card absolute top-6 right-6 md:top-8 md:right-10 z-20 shrink-0 flex items-center select-none" title="Waktu Sistem Realtime">
+          <div id="login-realtime-clock" class="realtime-clock-card absolute top-6 right-6 md:top-8 md:right-10 z-20 shrink-0 flex items-center select-none" title="Waktu Sistem Realtime" style="position: absolute !important; top: 1.5rem !important; right: 2rem !important; z-index: 50 !important;">
             <div class="time-ticker-wrapper flex items-center text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-white tracking-wider tabular-nums leading-none">
               <div class="time-slot" data-slot="h1"><span class="time-digit digit-current">0</span></div>
               <div class="time-slot" data-slot="h2"><span class="time-digit digit-current">0</span></div>
@@ -935,16 +1134,19 @@
             </svg>
           </button>
 
-          <div class="form-content-wrap w-full max-w-[420px] h-full flex flex-col justify-center overflow-hidden">
+          <div class="form-content-wrap w-full max-w-[420px] my-auto flex flex-col justify-center">
             <!-- KONTAINER FORM LOGIN -->
-            <div class="auth-views-container relative w-full flex-1 flex flex-col justify-center overflow-hidden">
-              <div id="view-login" class="auth-view active w-full flex flex-col flex-1">
+            <div class="auth-views-container relative w-full flex flex-col justify-center">
+              <div id="view-login" class="auth-view active w-full flex flex-col">
                 
-                <!-- Form Login (Full Height dengan Konten Tengah & Tombol Bawah, Semantic Autocomplete On) -->
-                <form id="login-form" name="login" action="javascript:void(0);" method="POST" onsubmit="event.preventDefault();" class="auth-form flex flex-col flex-1 h-full w-full justify-between py-6" autocomplete="on">
+                <!-- Form Login (Desktop Clean Layout) -->
+                <form id="login-form" name="login" action="javascript:void(0);" method="POST" onsubmit="event.preventDefault();" class="auth-form flex flex-col w-full gap-5 py-4" autocomplete="off">
 
                   <!-- KONTEN TENGAH (CENTERED LOGIN FORM CONTENT) -->
-                  <div class="login-content-middle my-auto flex flex-col w-full">
+                  <div class="login-content-middle flex flex-col w-full">
+                    <!-- Brand Header Khusus Mobile (Disembunyikan di Desktop) -->
+                    <div class="brand-header-mobile hidden" style="display: none !important;"></div>
+
                     <!-- Judul & Subjudul Login -->
                     <div class="form-header mb-6">
                       <h2 class="form-title text-2xl md:text-3xl font-bold tracking-tight text-slate-900 dark:text-[#F5F5F5]">Masuk ke Akun Anda</h2>
@@ -964,7 +1166,7 @@
                     <div class="login-fields-group flex flex-col gap-5 w-full">
                   
                       <!-- Input: Username -->
-                      <div class="input-group flex flex-col">
+                      <div class="input-group flex flex-col relative z-30">
                         <label for="username" class="input-label text-sm font-medium text-slate-700 dark:text-[#FFFFFF] mb-2">Username</label>
                         <div class="input-wrapper relative flex items-center">
                           <div class="input-icon-left absolute left-4 pointer-events-none flex items-center justify-center text-slate-400 dark:text-white/45">
@@ -976,12 +1178,52 @@
                           <input
                             type="text"
                             id="username"
-                            name="username"
-                            class="form-control w-full h-[52px] rounded-xl border border-slate-300 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-slate-500 dark:border-[#27272A] dark:bg-[#0E0E10] dark:text-[#FFFFFF] dark:placeholder:text-zinc-500 dark:hover:bg-[#121215] dark:hover:border-[#3F3F46] dark:focus:bg-[#16161A] dark:focus:border-zinc-400 text-[15px] pl-12 pr-4 outline-none transition-all"
-                            placeholder="Masukkan username..."
-                            autocomplete="username"
+                            name="app_user_login"
+                            class="form-control w-full h-[52px] rounded-xl border border-white/[0.08] bg-[#0E0E10] text-white placeholder:text-zinc-500 hover:border-white/[0.14] hover:bg-[#121215] hover:text-white focus:bg-[#141418] focus:border-white/[0.22] focus:text-white dark:border-white/[0.08] dark:bg-[#0E0E10] dark:text-[#FFFFFF] dark:placeholder:text-zinc-500 dark:hover:bg-[#121215] dark:hover:border-white/[0.14] dark:hover:text-[#FFFFFF] dark:focus:bg-[#141418] dark:focus:border-white/[0.22] dark:focus:text-[#FFFFFF] text-[15px] pl-12 pr-12 outline-none transition-all cursor-text"
+                            placeholder="Masukkan username"
+                            autocomplete="off"
+                            spellcheck="false"
+                            autocorrect="off"
+                            autocapitalize="off"
+                            data-form-type="other"
+                            data-lpignore="true"
+                            data-1p-ignore="true"
                             required
                           />
+
+                          <!-- Tombol Toggle Dropdown Akun Tersimpan (Chevron) -->
+                          <button type="button" id="btn-toggle-saved-popover" class="input-icon-right absolute right-3.5 p-1.5 flex items-center justify-center text-slate-400 hover:text-white dark:text-white/45 dark:hover:text-[#FFFFFF] transition-all cursor-pointer z-10" aria-label="Buka akun tersimpan" title="Buka akun tersimpan">
+                            <svg id="popover-chevron-icon" class="w-4 h-4 transition-transform duration-200 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <polyline points="18 15 12 9 6 15"></polyline>
+                            </svg>
+                          </button>
+
+                          <!-- POPOVER LIST AKUN TERSIMPAN (REMEMBER_PASSWORD) - DROPUP KE ATAS -->
+                          <div id="saved-accounts-popover" class="absolute left-0 right-0 bottom-[calc(100%+8px)] z-50 rounded-xl border border-white/[0.08] bg-[#0E0E10] shadow-2xl p-2.5 flex flex-col gap-2 text-white" style="display: none;">
+                            <!-- Header Popover: Search Bar + Close (X) Icon -->
+                            <div class="flex items-center gap-2 pb-1.5 border-b border-white/[0.08]">
+                              <div class="relative flex-1">
+                                <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-zinc-500">
+                                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                  </svg>
+                                </span>
+                                <input type="text" id="popover-search-input" placeholder="Cari akun tersimpan..." class="w-full h-8 pl-8 pr-2.5 rounded-lg bg-[#18181B] border border-white/[0.08] text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/[0.22] transition-colors" autocomplete="off" />
+                              </div>
+                              <button type="button" id="popover-close-btn" class="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white hover:bg-[#18181B] transition-colors cursor-pointer shrink-0" title="Tutup">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                                </svg>
+                              </button>
+                            </div>
+
+                            <!-- List Akun Tersimpan -->
+                            <div id="popover-account-list" class="flex flex-col gap-1 max-h-[190px] overflow-y-auto pr-0.5 select-none">
+                              <!-- Diisi dinamis oleh auth.js -->
+                            </div>
+                          </div>
                         </div>
                         <span id="error-username" class="field-error-text text-xs text-red-500 dark:text-red-400 mt-1.5" style="display: none;"></span>
                       </div>
@@ -999,27 +1241,31 @@
                           <input
                             type="password"
                             id="password"
-                            name="password"
-                            class="form-control has-right-icon w-full h-[52px] rounded-xl border border-slate-300 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-slate-500 dark:border-[#27272A] dark:bg-[#0E0E10] dark:text-[#FFFFFF] dark:placeholder:text-zinc-500 dark:hover:bg-[#121215] dark:hover:border-[#3F3F46] dark:focus:bg-[#16161A] dark:focus:border-zinc-400 text-[15px] pl-12 pr-12 outline-none transition-all"
+                            name="app_user_pass"
+                            class="form-control has-right-icon w-full h-[52px] rounded-xl border border-white/[0.08] bg-[#0E0E10] text-white placeholder:text-zinc-500 hover:border-white/[0.14] hover:bg-[#121215] hover:text-white focus:bg-[#141418] focus:border-white/[0.22] focus:text-white dark:border-white/[0.08] dark:bg-[#0E0E10] dark:text-[#FFFFFF] dark:placeholder:text-zinc-500 dark:hover:bg-[#121215] dark:hover:border-white/[0.14] dark:hover:text-[#FFFFFF] dark:focus:bg-[#141418] dark:focus:border-white/[0.22] dark:focus:text-[#FFFFFF] text-[15px] pl-12 pr-12 outline-none transition-all"
                             placeholder="••••••••"
-                            autocomplete="current-password"
+                            autocomplete="new-password"
+                            spellcheck="false"
+                            data-form-type="other"
+                            data-lpignore="true"
+                            data-1p-ignore="true"
                             required
                           />
                           <!-- Tombol Toggle Show/Hide Password -->
                           <button type="button" id="toggle-password" class="input-icon-right absolute right-3.5 p-1.5 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:text-white/45 dark:hover:text-[#FFFFFF] transition-colors cursor-pointer" aria-label="Lihat kata sandi" title="Lihat kata sandi">
-                            <svg id="icon-eye" class="icon-svg w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <svg id="login-icon-eye" class="icon-svg icon-eye-open w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;">
                               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                               <circle cx="12" cy="12" r="3" />
                             </svg>
-                            <svg id="icon-eye-off" class="icon-svg w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                            <svg id="login-icon-eye-off" class="icon-svg icon-eye-closed w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
                               <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
                               <line x1="1" y1="1" x2="23" y2="23" />
                             </svg>
                           </button>
                         </div>
                         <span id="error-password" class="field-error-text text-xs text-red-500 dark:text-red-400 mt-1.5" style="display: none;"></span>
-                        <div id="hint-password-box" class="field-hint-box text-xs text-[#A1A1AA] mt-1.5" style="display: none;">
-                          <span class="text-[#A1A1AA]">Hint: <span id="hint-password-text" class="text-[#A1A1AA]"></span></span>
+                        <div id="hint-password-box" class="field-hint-text text-xs text-zinc-400 dark:text-zinc-400 mt-1 select-none" style="display: none; text-decoration: none; border: none; background: none; padding: 0;">
+                          <span id="hint-password-text" style="text-decoration: none;"></span>
                         </div>
                       </div>
 
@@ -1055,7 +1301,7 @@
 
                     <!-- Footer Teks Privasi -->
                     <p class="form-footer-note text-xs text-slate-500 dark:text-[#A1A1AA] text-center leading-relaxed mt-1">
-                      Dengan masuk, Anda menyetujui ketentuan layanan dan kebijakan privasi Kanwil Kemenkumham Babel.
+                      Dengan masuk, Anda menyetujui ketentuan layanan dan kebijakan privasi Kanwil Kemenkum Babel.
                     </p>
                   </div>
 
@@ -1066,6 +1312,14 @@
             </div>
 
           </div>
+
+          <!-- Versi Aplikasi & Tautan Update pada Ujung Kanan Bawah Form Login -->
+          <div id="login-app-version-box" class="login-app-version select-none" style="position: absolute !important; bottom: 1.5rem !important; right: 2rem !important; z-index: 50 !important;">
+            <div id="login-app-version" class="version-text" title="Versi Aplikasi">
+              <span>Absen Kemenkum Babel V.1.0.9</span>
+            </div>
+            <button id="btn-login-update" class="login-update-link" type="button" title="Periksa Pembaruan" aria-label="Periksa Pembaruan Aplikasi" style="display: none !important;"></button>
+          </div>
         </div>
 
       </div>
@@ -1075,25 +1329,22 @@
          ADMIN DASHBOARD VIEW (Modern, Clean & Minimalist Sidebar Layout)
          Sesuai spesifikasi di database/absensi-flow.txt
          ========================================================================== -->
-    <div id="admin-dashboard" class="dashboard-container fixed inset-0 z-50 flex w-screen h-screen overflow-hidden p-3 gap-3 bg-black text-[#EDEDED] font-sans" style="display: none;">
+    <div id="admin-dashboard" class="dashboard-container fixed inset-0 z-50 flex w-screen h-screen overflow-hidden p-3 gap-3 bg-black text-[#EDEDED] font-sans" style="display: none !important;">
       
-      <!-- Backdrop Overlay untuk Mobile Responsive -->
-      <div id="ov" class="fixed inset-0 z-40 bg-black/70 hidden sm:hidden" aria-hidden="true"></div>
-
       <!-- SIDEBAR NAVIGASI FLOATING MERGED -->
-      <aside id="sb" data-collapsed="true" class="sidebar flex flex-col h-full shrink-0 sm:relative select-none" aria-label="Navigasi utama">
+      <aside id="sb" data-collapsed="false" class="sidebar flex flex-col h-full shrink-0 relative select-none" aria-label="Navigasi utama">
         <!-- Brand Logo & Instansi -->
         <div class="brand-header flex items-center gap-3 shrink-0" style="height:88px;padding:0 15px;border-bottom:1px solid #1E1E22">
-          <img src="assets/img/logokemenkum.png" alt="Logo Kemenkumham" class="shrink-0 rounded-none w-[46px] h-[46px] object-contain" />
+          <img src="assets/img/logokemenkum.png" alt="Logo Kemenkum" class="shrink-0 rounded-none w-[46px] h-[46px] object-contain" />
           <div class="sb-lbl leading-tight min-w-0">
-            <div class="text-[15px] font-bold tracking-tight text-white truncate">Absen Magang</div>
-            <div class="text-[11px] text-[#A1A1AA] truncate">Kanwil Kemenkumham Babel</div>
+            <div class="text-[15px] font-bold tracking-tight text-white truncate">Absen Kemenkum Babel</div>
+            <div class="text-[11px] text-[#A1A1AA] truncate">Kanwil Kemenkum Babel</div>
           </div>
         </div>
 
         <!-- Tombol Ciutkan / Perluas (#flip) -->
         <div class="shrink-0 pt-3">
-          <button id="flip" class="sb-item" data-tip="Perluas" aria-label="Perluas sidebar" type="button">
+          <button id="flip" class="sb-item" data-tip="Ciutkan" aria-label="Ciutkan sidebar" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 flex-shrink-0">
               <rect x="3" y="4" width="18" height="16" rx="3"></rect>
               <path d="M9 4v16M15 10l-2 2 2 2"></path>
@@ -1107,7 +1358,7 @@
           <div id="sidebar-merged-tab"></div>
 
           <!-- MENU PEGAWAI / EMPLOYEE (Role Employee) -->
-          <div id="nav-employee-group" class="nav-role-group" style="display: none; flex-direction: column;">
+          <div id="nav-employee-group" class="nav-role-group" style="display: none !important; flex-direction: column;">
             <div class="sb-sect">Menu Absen</div>
             <button class="sb-item" data-tab="employee-absen" data-tip="Absen" type="button">
               <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1126,7 +1377,7 @@
           </div>
 
           <!-- MENU ADMINISTRATOR (Role Admin) -->
-          <div id="nav-admin-group" class="nav-role-group" style="display: flex; flex-direction: column;">
+          <div id="nav-admin-group" class="nav-role-group" style="display: none !important; flex-direction: column;">
             <div class="sb-sect">Menu Utama</div>
             <button class="sb-item" data-tab="dashboard" data-tip="Dashboard" type="button">
               <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1158,8 +1409,47 @@
               </svg>
               <span class="sb-lbl">Data Users</span>
             </button>
+            <button class="sb-item" data-tab="management-hari" data-tip="Management Hari" type="button">
+              <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <span class="sb-lbl">Management Hari</span>
+            </button>
+            <button class="sb-item" data-tab="settings" data-tip="Settings" type="button">
+              <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <span class="sb-lbl">Settings</span>
+            </button>
           </div>
         </nav>
+
+        <!-- Tautan Repository GitHub di Atas Versi Aplikasi -->
+        <a href="https://github.com/RaisNafis/absen-kemenkum-babel" target="_blank" rel="noopener noreferrer" class="sidebar-repo-link shrink-0 flex items-center gap-2 select-none" title="Buka Repository GitHub">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+          </svg>
+          <span class="sb-lbl repo-text underline underline-offset-[3px] truncate">View Repository</span>
+          <svg class="sb-lbl w-3 h-3 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17L17 7"></path>
+            <path d="M7 7h10v10"></path>
+          </svg>
+        </a>
+
+        <!-- Versi Aplikasi di Atas Border Profil Sidebar -->
+        <div class="sidebar-version shrink-0 flex items-center gap-2 select-none" title="Absen Kemenkum Babel V.1.0.9">
+          <img src="assets/img/logokemenkum.png" alt="Logo" class="w-3.5 h-3.5 object-contain shrink-0 opacity-80" />
+          <span class="sb-lbl version-text truncate">Absen Kemenkum Babel V.1.0.9</span>
+        </div>
+
+        <!-- Tautan Update Versi (Text Link Bergaris Bawah di Bawah Versi) -->
+        <div class="sidebar-update-link-wrapper shrink-0 select-none" style="display: none !important;">
+          <button id="btn-sidebar-update" class="sidebar-update-link" type="button" title="Periksa Pembaruan" aria-label="Periksa Pembaruan Aplikasi" style="display: none !important;"></button>
+        </div>
 
         <!-- Footer Sidebar: User Profile Card & Logout -->
         <div class="foot shrink-0 flex items-center gap-3 p-4 border-t border-[#1E1E22]">
@@ -1206,15 +1496,14 @@
               </div>
             </div>
 
-            <div class="absen-grid-layout grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-6 items-start pb-16">
+            <div class="absen-grid-layout grid grid-cols-1 lg:grid-cols-2 gap-6 items-start pb-16">
               
               <!-- KOLOM KIRI: KAMERA PURE SCREEN & TOMBOL AKSI -->
               <div class="camera-column flex flex-col gap-4 pb-12">
                 
                 <!-- Card Full Screen Kamera Preview Tanpa Padding -->
-                <div class="camera-card-pure relative w-full aspect-[16/10] min-h-[340px] max-h-[440px] rounded-2xl overflow-hidden bg-black border border-[#222226] shadow-2xl flex items-center justify-center">
-                  <video id="camera-video-stream" class="camera-video w-full h-full object-cover -scale-x-100 block bg-black" autoplay playsinline muted></video>
-                  <canvas id="camera-snapshot-canvas" style="display: none;"></canvas>
+                <div class="camera-card-pure relative w-full aspect-[16/10] min-h-[340px] max-h-[440px] rounded-2xl overflow-hidden bg-black border border-[#222226] shadow-2xl block">
+                  <video id="camera-video-stream" class="camera-video absolute inset-0 w-full h-full object-cover -scale-x-100 block bg-black" autoplay playsinline muted></video>
 
                   <!-- Fallback View jika Kamera Tidak Terdeteksi / Simulasi -->
                   <div id="camera-fallback" class="camera-fallback absolute inset-0 flex flex-col items-center justify-center bg-black text-[#A1A1AA] p-6 text-center gap-3" style="display: none;">
@@ -1227,6 +1516,9 @@
                     </div>
                   </div>
                 </div>
+
+                <!-- Hidden canvas for camera snapshot capture (di luar card) -->
+                <canvas id="camera-snapshot-canvas" style="display: none !important; position: absolute; top: -9999px; left: -9999px; width: 0; height: 0; opacity: 0; pointer-events: none; visibility: hidden;"></canvas>
 
                 <!-- Status Indikator Absensi: Tampil HANYA jika sudah absen datang / pulang (Breakdown ke bawah) -->
                 <div id="absen-status-banner" style="display: none;" class="w-full flex flex-col items-start gap-1.5 text-xs md:text-sm py-0.5 px-0.5 transition-all">
@@ -1242,7 +1534,7 @@
 
               <!-- KOLOM KANAN: TABEL ABSEN MASUK DAN PULANG -->
               <div class="table-column flex flex-col gap-4">
-                <div class="table-card rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl p-6 flex flex-col gap-4">
+                <div class="table-card rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl p-5 sm:p-6 flex flex-col gap-4">
                   <div class="table-header-bar flex items-center justify-between flex-wrap gap-3">
                     <div class="table-title-group flex flex-col gap-1">
                       <h3 class="table-title text-base font-bold text-[#F5F5F5]">Absen Hari Ini</h3>
@@ -1251,12 +1543,12 @@
                   
                   <div class="table-floating-wrap w-full rounded-xl border border-[#1E1E22] overflow-hidden bg-[#050507]">
                     <div class="table-responsive w-full overflow-x-auto">
-                      <table class="modern-table w-full text-left text-sm border-collapse">
+                      <table class="emp-today-table modern-table w-full text-left text-sm border-collapse">
                         <thead>
                           <tr>
-                            <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Nama</th>
-                            <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Absen Masuk</th>
-                            <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Absen Pulang</th>
+                            <th class="col-emp-nama px-3.5 py-2.5 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22]">Nama</th>
+                            <th class="col-emp-masuk px-3.5 py-2.5 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22]">Absen Masuk</th>
+                            <th class="col-emp-pulang px-3.5 py-2.5 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22]">Absen Pulang</th>
                           </tr>
                         </thead>
                         <tbody id="emp-today-attendance-tbody">
@@ -1264,6 +1556,65 @@
                         </tbody>
                       </table>
                     </div>
+                  </div>
+                </div>
+
+                <!-- CARD KALENDER KEHADIRAN (EMPLOYEE) -->
+                <div class="calendar-card rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl p-4 flex flex-col gap-2.5">
+                  <!-- Header Kalender: Judul, Bulan/Tahun, dan Navigasi Bulan -->
+                  <div class="calendar-header-bar w-full flex items-center justify-between flex-wrap gap-2">
+                    <div class="flex items-center gap-2">
+                      <div class="w-7 h-7 rounded-lg bg-[#121214] border border-[#27272A] flex items-center justify-center text-zinc-300 flex-shrink-0">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                          <line x1="16" y1="2" x2="16" y2="6"></line>
+                          <line x1="8" y1="2" x2="8" y2="6"></line>
+                          <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                      </div>
+                      <div class="flex flex-col">
+                        <h3 class="text-sm font-bold text-[#F5F5F5] leading-snug">Kalender Absensi</h3>
+                        <span id="emp-calendar-month-label" class="text-[11px] text-zinc-400 font-medium">Memuat kalender...</span>
+                      </div>
+                    </div>
+
+                    <!-- Tombol Navigasi Bulan -->
+                    <div class="flex items-center gap-1.5">
+                      <button id="btn-emp-cal-prev" type="button" class="w-7 h-7 rounded-lg bg-[#121214] hover:bg-[#1C1C20] border border-[#27272A] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer" title="Bulan Sebelumnya">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                      </button>
+                      <button id="btn-emp-cal-today" type="button" class="h-7 px-2.5 text-[11px] font-semibold rounded-lg bg-[#121214] hover:bg-[#1C1C20] border border-[#27272A] text-zinc-300 hover:text-white transition-colors cursor-pointer" title="Kembali ke Hari Ini">
+                        Hari Ini
+                      </button>
+                      <button id="btn-emp-cal-next" type="button" class="w-7 h-7 rounded-lg bg-[#121214] hover:bg-[#1C1C20] border border-[#27272A] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer" title="Bulan Berikutnya">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Header Nama Hari (Sen - Min) -->
+                  <div class="calendar-grid-header w-full grid grid-cols-7 gap-1.5 text-center">
+                    <span class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider py-0.5">Sen</span>
+                    <span class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider py-0.5">Sel</span>
+                    <span class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider py-0.5">Rab</span>
+                    <span class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider py-0.5">Kam</span>
+                    <span class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider py-0.5">Jum</span>
+                    <span class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider py-0.5">Sab</span>
+                    <span class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider py-0.5">Min</span>
+                  </div>
+
+                  <!-- Grid Tanggal Kalender (Dihasilkan Dinamis oleh JavaScript) -->
+                  <div id="emp-calendar-days-grid" class="calendar-grid-days w-full grid grid-cols-7 gap-1.5 text-center">
+                    <!-- Dinamis via JS -->
+                  </div>
+
+                  <!-- Summary Footer Singkat (Total Hadir & Tidak Hadir Bulan Ini) -->
+                  <div id="emp-calendar-month-summary" class="w-full flex items-center justify-start gap-2.5 pt-2 border-t border-[#1E1E22] text-[11px] text-zinc-400 font-medium">
+                    <!-- Dinamis via JS -->
                   </div>
                 </div>
               </div>
@@ -1279,6 +1630,113 @@
             <div class="tab-header-hero mb-1 flex flex-col gap-1 content-rise">
               <h1 class="text-2xl font-bold tracking-tight text-white">Riwayat Absen Saya</h1>
               <p class="text-sm text-[#A1A1AA]">Catatan riwayat absensi masuk dan pulang Anda</p>
+            </div>
+
+            <!-- 3 KARTU STATISTIK PEGAWAI (Hadir, Terlambat, Tidak Hadir) -->
+            <div class="stats-grid grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <!-- Kartu 1: Hadir -->
+              <div class="stat-card p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-zinc-500 transition-all">
+                <div class="stat-header flex items-center justify-between gap-2">
+                  <span class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Hadir</span>
+                  <div class="stat-icon-wrapper w-9 h-9 rounded-xl flex items-center justify-center bg-[#121214] text-[#A1A1AA] border border-[#27272A] flex-shrink-0">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                  </div>
+                </div>
+                <div id="emp-stat-hadir" class="stat-value text-3xl font-extrabold text-[#F5F5F5] tracking-tight leading-none">0</div>
+              </div>
+
+              <!-- Kartu 2: Terlambat -->
+              <div class="stat-card p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-zinc-500 transition-all">
+                <div class="stat-header flex items-center justify-between gap-2">
+                  <span class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Terlambat</span>
+                  <div class="stat-icon-wrapper w-9 h-9 rounded-xl flex items-center justify-center bg-[#121214] text-[#A1A1AA] border border-[#27272A] flex-shrink-0">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                  </div>
+                </div>
+                <div id="emp-stat-telat" class="stat-value text-3xl font-extrabold text-[#F5F5F5] tracking-tight leading-none">0</div>
+              </div>
+
+              <!-- Kartu 3: Tidak Hadir -->
+              <div class="stat-card p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-zinc-500 transition-all">
+                <div class="stat-header flex items-center justify-between gap-2">
+                  <span class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Tidak Hadir</span>
+                  <div class="stat-icon-wrapper w-9 h-9 rounded-xl flex items-center justify-center bg-[#121214] text-rose-400 border border-[#27272A] flex-shrink-0">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="15" y1="9" x2="9" y2="15"></line>
+                      <line x1="9" y1="9" x2="15" y2="15"></line>
+                    </svg>
+                  </div>
+                </div>
+                <div id="emp-stat-tidak-hadir" class="stat-value text-3xl font-extrabold text-rose-400 tracking-tight leading-none">0</div>
+              </div>
+            </div>
+
+            <!-- GRAFIK ANALITIK PEGAWAI: LINE CHART (REKAP JAM MASUK) & PIE CHART (KOMPOSISI STATUS) -->
+            <div class="charts-row-grid grid grid-cols-12 gap-5 w-full">
+              <!-- KIRI: LINE CHART (Rekap Jam Masuk) -->
+              <div class="chart-card rounded-2xl col-span-12 lg:col-span-7 p-5 md:p-6 flex flex-col justify-between">
+                <div class="chart-header flex items-center justify-between mb-4 flex-wrap gap-2">
+                  <div class="flex flex-col gap-0.5">
+                    <h3 class="text-sm md:text-base font-bold text-[#F5F5F5] tracking-tight">Rekap Waktu Masuk</h3>
+                    <span class="text-xs text-[#A1A1AA]">Fluktuasi jam kedatangan absen masuk Anda</span>
+                  </div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <div class="chart-type-picker-wrap">
+                      <button type="button" class="chart-type-picker-btn" data-chart-target="emp" title="Pilih Tipe Grafik" aria-haspopup="true" aria-expanded="false">
+                        <svg class="w-3.5 h-3.5 text-[#A1A1AA] chart-picker-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                        <span class="chart-picker-label">Line</span>
+                        <svg class="w-3 h-3 text-[#71717A] chart-picker-caret transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                      </button>
+                      <div class="chart-type-popover" data-chart-popover="emp" role="menu">
+                        <button type="button" class="chart-type-option is-selected" data-chart-type="line" role="menuitemcheckbox" aria-checked="true">
+                          <span class="chart-opt-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                          <svg class="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                          <span>Line Chart</span>
+                        </button>
+                        <button type="button" class="chart-type-option" data-chart-type="bar" role="menuitemcheckbox" aria-checked="false">
+                          <span class="chart-opt-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                          <svg class="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                          <span>Bar Chart</span>
+                        </button>
+                      </div>
+                    </div>
+                    <input type="date" id="emp-chart-date-filter" class="table-date-input h-9 px-3 rounded-xl bg-[#121214] border border-[#27272A] text-xs text-[#F5F5F5] focus:outline-none focus:border-zinc-400 cursor-pointer transition-colors" title="Filter Tanggal Grafik" />
+                    <button id="btn-clear-emp-chart-date" class="filter-reset-btn is-hidden h-9 px-2.5 rounded-xl bg-[#121214] hover:bg-[#18181B] border border-[#27272A] text-[#A1A1AA] hover:text-white text-xs cursor-pointer transition-all" type="button" title="Reset Filter Tanggal">
+                      Reset
+                    </button>
+                    <span id="emp-chart-line-badge" class="text-xs font-medium text-[#A1A1AA]">
+                      7 Hari Terakhir
+                    </span>
+                  </div>
+                </div>
+                <div class="chart-canvas-wrapper relative w-full h-[230px] md:h-[250px]">
+                  <canvas id="emp-chart-jam-masuk-line"></canvas>
+                </div>
+              </div>
+
+              <!-- KANAN: PIE CHART (Komposisi Status Absen) -->
+              <div class="chart-card rounded-2xl col-span-12 lg:col-span-5 p-5 md:p-6 flex flex-col justify-between">
+                <div class="chart-header flex items-center justify-between mb-4 flex-wrap gap-2">
+                  <div class="flex flex-col gap-0.5">
+                    <h3 class="text-sm md:text-base font-bold text-[#F5F5F5] tracking-tight">Komposisi Status Absen</h3>
+                    <span class="text-xs text-[#A1A1AA]">Perbandingan Hadir, Terlambat & Tidak Hadir</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-medium text-[#A1A1AA]">
+                      Semua Data
+                    </span>
+                  </div>
+                </div>
+                <div class="relative w-full h-[230px] md:h-[250px] flex items-center justify-center">
+                  <canvas id="emp-chart-komposisi-pie"></canvas>
+                </div>
+              </div>
             </div>
 
             <div class="table-card rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl p-6 flex flex-col gap-4">
@@ -1304,7 +1762,7 @@
                         <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Absen Masuk</th>
                         <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Absen Pulang</th>
                         <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Status</th>
-                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap text-center" style="width: 90px;">Foto Absen</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap text-center col-action" style="width: 90px; text-align: center;">Aksi</th>
                       </tr>
                     </thead>
                     <tbody id="emp-personal-riwayat-tbody">
@@ -1312,6 +1770,7 @@
                     </tbody>
                   </table>
                 </div>
+                <div id="emp-riwayat-pagination" class="pagination-bar"></div>
               </div>
             </div>
           </section>
@@ -1327,21 +1786,39 @@
                 <p id="dash-hero-subtitle" class="text-sm text-[#A1A1AA]">Ringkasan kehadiran magang</p>
               </div>
 
-              <!-- REALTIME DIGITAL CLOCK WITH SMOOTH SLIDE-UP TICKER ANIMATION (TEXT ONLY) -->
-              <div id="dash-realtime-clock" class="realtime-clock-card shrink-0 flex items-center select-none" title="Waktu Sistem Realtime">
-                <div class="time-ticker-wrapper flex items-center text-sm sm:text-base font-bold font-mono text-white tracking-wider tabular-nums leading-none">
-                  <div class="time-slot" data-slot="h1"><span class="time-digit digit-current">0</span></div>
-                  <div class="time-slot" data-slot="h2"><span class="time-digit digit-current">0</span></div>
-                  <span class="time-colon">:</span>
-                  <div class="time-slot" data-slot="m1"><span class="time-digit digit-current">0</span></div>
-                  <div class="time-slot" data-slot="m2"><span class="time-digit digit-current">0</span></div>
-                  <span class="time-colon">:</span>
-                  <div class="time-slot" data-slot="s1"><span class="time-digit digit-current">0</span></div>
-                  <div class="time-slot" data-slot="s2"><span class="time-digit digit-current">0</span></div>
-                  <div class="time-ampm-slot ml-1.5 text-xs sm:text-sm font-bold text-white tracking-normal" data-slot="ampm">
-                    <span class="time-digit digit-current">PM</span>
+              <!-- KANAN ATAS: REALTIME CLOCK & BUTTON BACKUP DATABASE -->
+              <div class="flex flex-col items-start sm:items-end gap-2 shrink-0">
+                <!-- REALTIME DIGITAL CLOCK WITH SMOOTH SLIDE-UP TICKER ANIMATION (TEXT ONLY) -->
+                <div id="dash-realtime-clock" class="realtime-clock-card shrink-0 flex items-center select-none" title="Waktu Sistem Realtime">
+                  <div class="time-ticker-wrapper flex items-center text-sm sm:text-base font-bold font-mono text-white tracking-wider tabular-nums leading-none">
+                    <div class="time-slot" data-slot="h1"><span class="time-digit digit-current">0</span></div>
+                    <div class="time-slot" data-slot="h2"><span class="time-digit digit-current">0</span></div>
+                    <span class="time-colon">:</span>
+                    <div class="time-slot" data-slot="m1"><span class="time-digit digit-current">0</span></div>
+                    <div class="time-slot" data-slot="m2"><span class="time-digit digit-current">0</span></div>
+                    <span class="time-colon">:</span>
+                    <div class="time-slot" data-slot="s1"><span class="time-digit digit-current">0</span></div>
+                    <div class="time-slot" data-slot="s2"><span class="time-digit digit-current">0</span></div>
+                    <div class="time-ampm-slot ml-1.5 text-xs sm:text-sm font-bold text-white tracking-normal" data-slot="ampm">
+                      <span class="time-digit digit-current">PM</span>
+                    </div>
                   </div>
                 </div>
+
+                <!-- BUTTON BACKUP DATABASE -->
+                <button
+                  type="button"
+                  id="btn-backup-db"
+                  class="btn-backup-db h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shadow-sm select-none"
+                  title="Cadangkan database (.db) ke folder Downloads"
+                >
+                  <svg class="w-3.5 h-3.5 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                    <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                    <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                  </svg>
+                  <span>Backup Database</span>
+                </button>
               </div>
             </div>
 
@@ -1351,7 +1828,7 @@
               <!-- Kartu 1: Yang tidak Absen (Pergi / Masuk) -->
               <div class="stat-card p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-zinc-500 transition-all">
                 <div class="stat-header flex items-center justify-between gap-2">
-                  <span class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Yang Tidak Absen Pergi</span>
+                  <span id="stat-title-tidak-pergi" class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Belum Hadir</span>
                   <div class="stat-icon-wrapper w-9 h-9 rounded-xl flex items-center justify-center bg-[#121214] text-[#A1A1AA] border border-[#27272A] flex-shrink-0">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
@@ -1364,7 +1841,22 @@
                 <div id="stat-tidak-pergi" class="stat-value text-3xl font-extrabold text-[#F5F5F5] tracking-tight leading-none">0</div>
               </div>
 
-              <!-- Kartu 2: Yang tidak Absen Pulang -->
+              <!-- Kartu 2: Belum Absen Pulang -->
+              <div class="stat-card p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-zinc-500 transition-all">
+                <div class="stat-header flex items-center justify-between gap-2">
+                  <span class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Belum Absen Pulang</span>
+                  <div class="stat-icon-wrapper w-9 h-9 rounded-xl flex items-center justify-center bg-[#121214] text-[#A1A1AA] border border-[#27272A] flex-shrink-0">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                      <polyline points="10 17 15 12 10 7"></polyline>
+                      <line x1="15" y1="12" x2="3" y2="12"></line>
+                    </svg>
+                  </div>
+                </div>
+                <div id="stat-belum-pulang" class="stat-value text-3xl font-extrabold text-[#F5F5F5] tracking-tight leading-none">0</div>
+              </div>
+
+              <!-- Kartu 3: Yang tidak Absen Pulang -->
               <div class="stat-card p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-zinc-500 transition-all">
                 <div class="stat-header flex items-center justify-between gap-2">
                   <span class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Yang Tidak Absen Pulang</span>
@@ -1413,16 +1905,35 @@
                  GRAFIK ANALITIK: LINE CHART & PIE CHART (1 ROW)
                  Clean Dark Modern AMOLED UI with Smooth Transitions
                  ================================================================ -->
-            <div class="charts-row-grid grid grid-cols-1 lg:grid-cols-12 gap-5 w-full">
+            <div class="charts-row-grid grid grid-cols-12 gap-5 w-full">
               
               <!-- KIRI: LINE CHART (Tren Absen 7 Hari Terakhir) -->
-              <div class="chart-card rounded-2xl lg:col-span-7 p-5 md:p-6 flex flex-col justify-between">
+              <div class="chart-card rounded-2xl col-span-7 p-5 md:p-6 flex flex-col justify-between">
                 <div class="chart-header flex items-center justify-between mb-4 flex-wrap gap-2">
                   <div class="flex flex-col gap-0.5">
-                    <h3 class="text-sm md:text-base font-bold text-[#F5F5F5] tracking-tight">Tren Absen 7 Hari Terakhir</h3>
-                    <span class="text-xs text-[#A1A1AA]">Fluktuasi kehadiran tepat waktu vs terlambat</span>
+                    <h3 class="text-sm md:text-base font-bold text-[#F5F5F5] tracking-tight">Absen 7 Hari Terakhir</h3>
+                    <span class="text-xs text-[#A1A1AA]">Data kehadiran tepat waktu, terlambat & tidak hadir</span>
                   </div>
                   <div class="flex items-center gap-2 flex-wrap">
+                    <div class="chart-type-picker-wrap">
+                      <button type="button" class="chart-type-picker-btn" data-chart-target="dash" title="Pilih Tipe Grafik" aria-haspopup="true" aria-expanded="false">
+                        <svg class="w-3.5 h-3.5 text-[#A1A1AA] chart-picker-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                        <span class="chart-picker-label">Line</span>
+                        <svg class="w-3 h-3 text-[#71717A] chart-picker-caret transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                      </button>
+                      <div class="chart-type-popover" data-chart-popover="dash" role="menu">
+                        <button type="button" class="chart-type-option is-selected" data-chart-type="line" role="menuitemcheckbox" aria-checked="true">
+                          <span class="chart-opt-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                          <svg class="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                          <span>Line Chart</span>
+                        </button>
+                        <button type="button" class="chart-type-option" data-chart-type="bar" role="menuitemcheckbox" aria-checked="false">
+                          <span class="chart-opt-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                          <svg class="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                          <span>Bar Chart</span>
+                        </button>
+                      </div>
+                    </div>
                     <input type="date" id="dash-chart-date-filter" class="table-date-input h-9 px-3 rounded-xl bg-[#121214] border border-[#27272A] text-xs text-[#F5F5F5] focus:outline-none focus:border-zinc-400 cursor-pointer transition-colors" title="Filter Tanggal Tren Absen" />
                     <button id="btn-clear-dash-chart-date" class="filter-reset-btn is-hidden h-9 px-2.5 rounded-xl bg-[#121214] hover:bg-[#18181B] border border-[#27272A] text-[#A1A1AA] hover:text-white text-xs cursor-pointer transition-all" type="button" title="Reset Filter Tanggal">
                       Reset
@@ -1432,21 +1943,21 @@
                     </span>
                   </div>
                 </div>
-                <div class="relative w-full h-[230px] md:h-[250px]">
+                <div class="chart-canvas-wrapper relative w-full h-[230px] md:h-[250px]">
                   <canvas id="chart-tren-line"></canvas>
                 </div>
               </div>
 
-              <!-- KANAN: PIE CHART (Komposisi Status Absen Hari Ini) -->
-              <div class="chart-card rounded-2xl lg:col-span-5 p-5 md:p-6 flex flex-col justify-between">
+              <!-- KANAN: PIE CHART (Komposisi Status Absen) -->
+              <div class="chart-card rounded-2xl col-span-5 p-5 md:p-6 flex flex-col justify-between">
                 <div class="chart-header flex items-center justify-between mb-4 flex-wrap gap-2">
                   <div class="flex flex-col gap-0.5">
                     <h3 class="text-sm md:text-base font-bold text-[#F5F5F5] tracking-tight">Komposisi Status Absen</h3>
-                    <span class="text-xs text-[#A1A1AA]">Distribusi kehadiran pegawai hari ini</span>
+                    <span id="dash-pie-subtitle" class="text-xs text-[#A1A1AA]">kehadiran peserta magang 7 hari terakhir</span>
                   </div>
                   <div class="flex items-center gap-2">
-                    <span class="text-xs font-medium text-[#A1A1AA]">
-                      Hari Ini
+                    <span id="dash-pie-badge" class="text-xs font-medium text-[#A1A1AA]">
+                      7 Hari Terakhir
                     </span>
                   </div>
                 </div>
@@ -1461,7 +1972,7 @@
                  SHORTCUT ACTION CARDS: TAMBAH PESERTA & TAMBAH USERS (1 ROW)
                  Modern Clean AMOLED UI with Interactive Hover & Transitions
                  ================================================================ -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full">
+            <div class="shortcut-cards-grid grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 w-full">
               
               <!-- Shortcut Card 1: Tambah Employee -->
               <div id="btn-shortcut-add-peserta" class="shortcut-card p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex items-center justify-between gap-4 cursor-pointer" role="button" tabindex="0" title="Buka tab Data Employee">
@@ -1479,7 +1990,7 @@
                       Tambah Employee
                     </span>
                     <span class="text-xs text-[#A1A1AA] truncate">
-                      Daftarkan pegawai magang baru ke sistem
+                      Daftarkan peserta magang baru ke sistem
                     </span>
                   </div>
                 </div>
@@ -1510,7 +2021,7 @@
                       Tambah Users
                     </span>
                     <span class="text-xs text-[#A1A1AA] truncate">
-                      Buat kredensial akun administrator baru
+                      Buat akun administrator baru
                     </span>
                   </div>
                 </div>
@@ -1532,7 +2043,7 @@
               <div class="table-header-bar flex items-center justify-between flex-wrap gap-3">
                 <div class="table-title-group flex flex-col gap-1">
                   <h3 class="table-title text-base font-bold text-[#F5F5F5]">Riwayat Absen Peserta</h3>
-                  <span class="table-subtitle text-xs text-[#A1A1AA]">Daftar riwayat absen peserta sesuai tanggal yang dipilih</span>
+                  <span class="table-subtitle text-xs text-[#A1A1AA]">Daftar riwayat absen peserta magang</span>
                 </div>
                 <div class="flex items-center gap-2 flex-wrap">
                   <input type="date" id="dash-date-filter" class="table-date-input h-9 px-3 rounded-lg bg-[#121214] border border-[#27272A] text-xs text-[#F5F5F5] focus:outline-none focus:border-zinc-400 cursor-pointer" title="Pilih Tanggal Absen" />
@@ -1551,7 +2062,7 @@
                         <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Absen Masuk</th>
                         <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Absen Pulang</th>
                         <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Status Kehadiran</th>
-                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap text-center" style="width: 80px;">Aksi</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap text-center col-action" style="width: 80px; text-align: center;">Aksi</th>
                       </tr>
                     </thead>
                     <tbody id="dash-recent-tbody">
@@ -1559,6 +2070,37 @@
                     </tbody>
                   </table>
                 </div>
+                <div id="dash-recent-pagination" class="pagination-bar"></div>
+              </div>
+            </div>
+
+            <!-- Tabel Pegawai Tidak Hadir (Sesuai Tanggal Terpilih) -->
+            <div class="table-card rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl p-6 flex flex-col gap-4">
+              <div class="table-header-bar flex items-center justify-between flex-wrap gap-3">
+                <div class="table-title-group flex flex-col gap-1">
+                  <h3 class="table-title text-base font-bold text-[#F5F5F5]">Daftar Pegawai Tidak Hadir</h3>
+                  <span class="table-subtitle text-xs text-[#A1A1AA]">Daftar pegawai yang tidak hadir pada rentang waktu jam 07:30 sampai 16:00</span>
+                </div>
+              </div>
+              <div class="table-floating-wrap w-full rounded-xl border border-[#1E1E22] overflow-hidden bg-[#050507]">
+                <div class="table-responsive w-full overflow-x-auto">
+                  <table class="modern-table w-full text-left text-sm border-collapse">
+                    <thead>
+                      <tr>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">No</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Peserta</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Absen Masuk</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Absen Pulang</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Status Kehadiran</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap text-center col-action" style="width: 80px; text-align: center;">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dash-absent-tbody">
+                      <!-- Dinamis via JS -->
+                    </tbody>
+                  </table>
+                </div>
+                <div id="dash-absent-pagination" class="pagination-bar"></div>
               </div>
             </div>
           </section>
@@ -1570,7 +2112,7 @@
             <!-- HEADER HERO RIWAYAT ADMIN -->
             <div class="tab-header-hero mb-1 flex flex-col gap-1 content-rise">
               <h1 class="text-2xl font-bold tracking-tight text-white">Riwayat Absen</h1>
-              <p class="text-sm text-[#A1A1AA]">Daftar dan rekap riwayat kehadiran seluruh pegawai magang</p>
+              <p class="text-sm text-[#A1A1AA]">Daftar dan rekap riwayat kehadiran seluruh peserta magang</p>
             </div>
             
             <!-- 5 KARTU STATISTIK RIWAYAT ABSEN -->
@@ -1579,7 +2121,7 @@
               <!-- Kartu 1: Yang tidak Absen (Pergi / Masuk) -->
               <div class="stat-card p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-zinc-500 transition-all">
                 <div class="stat-header flex items-center justify-between gap-2">
-                  <span class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Yang Tidak Absen Pergi</span>
+                  <span id="riwayat-stat-title-tidak-pergi" class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Belum Hadir</span>
                   <div class="stat-icon-wrapper w-9 h-9 rounded-xl flex items-center justify-center bg-[#121214] text-[#A1A1AA] border border-[#27272A] flex-shrink-0">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
@@ -1592,7 +2134,22 @@
                 <div id="riwayat-stat-tidak-pergi" class="stat-value text-3xl font-extrabold text-[#F5F5F5] tracking-tight leading-none">0</div>
               </div>
 
-              <!-- Kartu 2: Yang tidak Absen Pulang -->
+              <!-- Kartu 2: Belum Absen Pulang -->
+              <div class="stat-card p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-zinc-500 transition-all">
+                <div class="stat-header flex items-center justify-between gap-2">
+                  <span class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Belum Absen Pulang</span>
+                  <div class="stat-icon-wrapper w-9 h-9 rounded-xl flex items-center justify-center bg-[#121214] text-[#A1A1AA] border border-[#27272A] flex-shrink-0">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                      <polyline points="10 17 15 12 10 7"></polyline>
+                      <line x1="15" y1="12" x2="3" y2="12"></line>
+                    </svg>
+                  </div>
+                </div>
+                <div id="riwayat-stat-belum-pulang" class="stat-value text-3xl font-extrabold text-[#F5F5F5] tracking-tight leading-none">0</div>
+              </div>
+
+              <!-- Kartu 3: Yang tidak Absen Pulang -->
               <div class="stat-card p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-zinc-500 transition-all">
                 <div class="stat-header flex items-center justify-between gap-2">
                   <span class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Yang Tidak Absen Pulang</span>
@@ -1638,16 +2195,35 @@
             </div>
 
             <!-- GRAFIK ANALITIK RIWAYAT ABSEN: LINE CHART & PIE CHART (1 ROW) -->
-            <div class="charts-row-grid grid grid-cols-1 lg:grid-cols-12 gap-5 w-full">
+            <div class="charts-row-grid grid grid-cols-12 gap-5 w-full">
               
               <!-- KIRI: LINE CHART (Tren Absen) -->
-              <div class="chart-card rounded-2xl lg:col-span-7 p-5 md:p-6 flex flex-col justify-between">
+              <div class="chart-card rounded-2xl col-span-7 p-5 md:p-6 flex flex-col justify-between">
                 <div class="chart-header flex items-center justify-between mb-4 flex-wrap gap-2">
                   <div class="flex flex-col gap-0.5">
-                    <h3 class="text-sm md:text-base font-bold text-[#F5F5F5] tracking-tight">Tren Riwayat Absen</h3>
-                    <span class="text-xs text-[#A1A1AA]">Fluktuasi kehadiran tepat waktu vs terlambat</span>
+                    <h3 class="text-sm md:text-base font-bold text-[#F5F5F5] tracking-tight">Riwayat Absen</h3>
+                    <span class="text-xs text-[#A1A1AA]">kehadiran tepat waktu, terlambat & tidak hadir</span>
                   </div>
                   <div class="flex items-center gap-2 flex-wrap">
+                    <div class="chart-type-picker-wrap">
+                      <button type="button" class="chart-type-picker-btn" data-chart-target="riwayat" title="Pilih Tipe Grafik" aria-haspopup="true" aria-expanded="false">
+                        <svg class="w-3.5 h-3.5 text-[#A1A1AA] chart-picker-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                        <span class="chart-picker-label">Line</span>
+                        <svg class="w-3 h-3 text-[#71717A] chart-picker-caret transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                      </button>
+                      <div class="chart-type-popover" data-chart-popover="riwayat" role="menu">
+                        <button type="button" class="chart-type-option is-selected" data-chart-type="line" role="menuitemcheckbox" aria-checked="true">
+                          <span class="chart-opt-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                          <svg class="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                          <span>Line Chart</span>
+                        </button>
+                        <button type="button" class="chart-type-option" data-chart-type="bar" role="menuitemcheckbox" aria-checked="false">
+                          <span class="chart-opt-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                          <svg class="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                          <span>Bar Chart</span>
+                        </button>
+                      </div>
+                    </div>
                     <input type="date" id="riwayat-chart-date-filter" class="table-date-input h-9 px-3 rounded-xl bg-[#121214] border border-[#27272A] text-xs text-[#F5F5F5] focus:outline-none focus:border-zinc-400 cursor-pointer transition-colors" title="Filter Tanggal Tren Riwayat" />
                     <button id="btn-clear-riwayat-chart-date" class="filter-reset-btn is-hidden h-9 px-2.5 rounded-xl bg-[#121214] hover:bg-[#18181B] border border-[#27272A] text-[#A1A1AA] hover:text-white text-xs cursor-pointer transition-all" type="button" title="Reset Filter Tanggal">
                       Reset
@@ -1657,17 +2233,17 @@
                     </span>
                   </div>
                 </div>
-                <div class="relative w-full h-[230px] md:h-[250px]">
+                <div class="chart-canvas-wrapper relative w-full h-[230px] md:h-[250px]">
                   <canvas id="riwayat-chart-tren-line"></canvas>
                 </div>
               </div>
 
               <!-- KANAN: PIE CHART (Komposisi Status Absen) -->
-              <div class="chart-card rounded-2xl lg:col-span-5 p-5 md:p-6 flex flex-col justify-between">
+              <div class="chart-card rounded-2xl col-span-5 p-5 md:p-6 flex flex-col justify-between">
                 <div class="chart-header flex items-center justify-between mb-4 flex-wrap gap-2">
                   <div class="flex flex-col gap-0.5">
                     <h3 class="text-sm md:text-base font-bold text-[#F5F5F5] tracking-tight">Komposisi Status Absen</h3>
-                    <span class="text-xs text-[#A1A1AA]">Distribusi riwayat kehadiran pegawai</span>
+                    <span class="text-xs text-[#A1A1AA]">Riwayat kehadiran pegawai</span>
                   </div>
                   <div class="flex items-center gap-2">
                     <span id="riwayat-pie-badge" class="text-xs font-medium text-[#A1A1AA]">
@@ -1687,8 +2263,8 @@
               <!-- Baris 1: Header (Title & Subtitle di kiri, Tombol Export CSV di kanan) -->
               <div class="table-header-bar flex items-center justify-between flex-wrap gap-4">
                 <div class="table-title-group flex flex-col gap-1">
-                  <h3 class="table-title text-lg font-bold text-[#F5F5F5] tracking-tight">Riwayat Absen Semua Pegawai</h3>
-                  <span class="table-subtitle text-xs text-[#A1A1AA]">Daftar riwayat absen seluruh pegawai Kanwil Kemenkumham</span>
+                  <h3 class="table-title text-lg font-bold text-[#F5F5F5] tracking-tight">Riwayat Absen</h3>
+                  <span class="table-subtitle text-xs text-[#A1A1AA]">Daftar riwayat absen seluruh peserta magang</span>
                 </div>
                 <button id="btn-export-riwayat-csv" class="btn-table-export h-10 px-4 rounded-xl bg-[#121214] hover:bg-[#18181B] border border-[#27272A] text-[#F5F5F5] text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-all" type="button" title="Unduh seluruh data riwayat absen ke format berkas CSV">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1711,7 +2287,39 @@
                   </div>
                   <input type="text" id="riwayat-search-input" class="table-search-input h-10 w-full pl-10 pr-3.5 rounded-xl bg-[#121214] border border-[#27272A] text-sm text-[#F5F5F5] placeholder-[#71717A] focus:outline-none focus:border-zinc-400 transition-colors" placeholder="Cari nama atau username pegawai..." />
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <div class="chart-type-picker-wrap status-filter-wrap">
+                    <button id="btn-riwayat-status-filter" type="button" class="chart-type-picker-btn h-10" title="Filter Status Kehadiran" aria-haspopup="true" aria-expanded="false">
+                      <svg class="w-3.5 h-3.5 text-[#A1A1AA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                      </svg>
+                      <span id="riwayat-status-filter-label">Semua Status</span>
+                      <svg class="w-3 h-3 text-[#71717A] chart-picker-caret transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                      </svg>
+                    </button>
+                    <div id="riwayat-status-popover" class="chart-type-popover" role="menu">
+                      <button type="button" class="chart-type-option riwayat-status-option is-selected" data-status-value="" role="menuitemradio" aria-checked="true">
+                        <span class="chart-opt-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                        <span>Semua Status</span>
+                      </button>
+                      <button type="button" class="chart-type-option riwayat-status-option" data-status-value="hadir" role="menuitemradio" aria-checked="false">
+                        <span class="chart-opt-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                        <span class="w-2 h-2 rounded-full bg-white inline-block"></span>
+                        <span>Hadir</span>
+                      </button>
+                      <button type="button" class="chart-type-option riwayat-status-option" data-status-value="terlambat" role="menuitemradio" aria-checked="false">
+                        <span class="chart-opt-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                        <span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span>
+                        <span>Terlambat</span>
+                      </button>
+                      <button type="button" class="chart-type-option riwayat-status-option" data-status-value="libur" role="menuitemradio" aria-checked="false">
+                        <span class="chart-opt-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                        <span class="w-2 h-2 rounded-full bg-yellow-400 inline-block"></span>
+                        <span>Libur</span>
+                      </button>
+                    </div>
+                  </div>
                   <input type="date" id="riwayat-date-filter" class="table-date-input h-10 px-3.5 rounded-xl bg-[#121214] border border-[#27272A] text-xs text-[#F5F5F5] focus:outline-none focus:border-zinc-400 cursor-pointer transition-colors" title="Filter Tanggal Absen" />
                   <button id="btn-clear-riwayat-date" class="filter-reset-btn is-hidden h-10 px-3 rounded-xl bg-[#121214] hover:bg-[#18181B] border border-[#27272A] text-[#A1A1AA] hover:text-white text-xs cursor-pointer" type="button" title="Reset Filter">
                     Reset
@@ -1729,7 +2337,7 @@
                         <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Absen Masuk</th>
                         <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Absen Pulang</th>
                         <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Status Kehadiran</th>
-                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap text-center" style="width: 100px;">Aksi</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap text-center col-action" style="width: 80px; text-align: center;">Aksi</th>
                       </tr>
                     </thead>
                     <tbody id="riwayat-tbody">
@@ -1737,6 +2345,40 @@
                     </tbody>
                   </table>
                 </div>
+                <!-- Pagination Controls Riwayat -->
+                <div id="riwayat-pagination" class="pagination-bar"></div>
+              </div>
+            </div>
+
+            <!-- Tabel Riwayat Absen Tidak Hadir -->
+            <div class="table-card rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl p-6 flex flex-col gap-5">
+              <div class="table-header-bar flex items-center justify-between flex-wrap gap-4">
+                <div class="table-title-group flex flex-col gap-1">
+                  <h3 class="table-title text-lg font-bold text-[#F5F5F5] tracking-tight">Riwayat Absen Tidak Hadir</h3>
+                  <span class="table-subtitle text-xs text-[#A1A1AA]">Daftar riwayat pegawai yang tidak hadir pada rentang waktu jam 07:30 sampai 16:00</span>
+                </div>
+              </div>
+              <div class="table-floating-wrap w-full rounded-xl border border-[#1E1E22] overflow-hidden bg-[#050507]">
+                <div class="table-responsive w-full overflow-x-auto">
+                  <table class="modern-table w-full text-left text-sm border-collapse">
+                    <thead>
+                      <tr>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">No</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Pegawai</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Tanggal</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Absen Masuk</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Absen Pulang</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Status Kehadiran</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap text-center col-action" style="width: 80px; text-align: center;">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="riwayat-absent-tbody">
+                      <!-- Dinamis via JS -->
+                    </tbody>
+                  </table>
+                </div>
+                <!-- Pagination Controls Riwayat Tidak Hadir -->
+                <div id="riwayat-absent-pagination" class="pagination-bar"></div>
               </div>
             </div>
           </section>
@@ -1839,6 +2481,25 @@
                   <span class="text-xs text-[#A1A1AA]">Grafik jumlah pegawai yang didaftarkan pada tanggal tertentu</span>
                 </div>
                 <div class="flex items-center gap-2 flex-wrap">
+                  <div class="chart-type-picker-wrap">
+                    <button type="button" class="chart-type-picker-btn" data-chart-target="pegawai" title="Pilih Tipe Grafik" aria-haspopup="true" aria-expanded="false">
+                      <svg class="w-3.5 h-3.5 text-[#A1A1AA] chart-picker-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                      <span class="chart-picker-label">Line</span>
+                      <svg class="w-3 h-3 text-[#71717A] chart-picker-caret transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+                    <div class="chart-type-popover" data-chart-popover="pegawai" role="menu">
+                      <button type="button" class="chart-type-option is-selected" data-chart-type="line" role="menuitemcheckbox" aria-checked="true">
+                        <span class="chart-opt-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                        <svg class="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                        <span>Line Chart</span>
+                      </button>
+                      <button type="button" class="chart-type-option" data-chart-type="bar" role="menuitemcheckbox" aria-checked="false">
+                        <span class="chart-opt-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                        <svg class="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                        <span>Bar Chart</span>
+                      </button>
+                    </div>
+                  </div>
                   <input type="date" id="pegawai-chart-date-filter" class="table-date-input h-9 px-3 rounded-xl bg-[#121214] border border-[#27272A] text-xs text-[#F5F5F5] focus:outline-none focus:border-zinc-400 cursor-pointer transition-colors" title="Filter Tanggal Rekap Employee" />
                   <button id="btn-clear-pegawai-chart-date" class="filter-reset-btn is-hidden h-9 px-2.5 rounded-xl bg-[#121214] hover:bg-[#18181B] border border-[#27272A] text-[#A1A1AA] hover:text-white text-xs cursor-pointer transition-all" type="button" title="Reset Filter Tanggal">
                     Reset
@@ -1848,7 +2509,7 @@
                   </span>
                 </div>
               </div>
-              <div class="relative w-full h-[230px] md:h-[250px]">
+              <div class="chart-canvas-wrapper relative w-full h-[230px] md:h-[250px]">
                 <canvas id="pegawai-chart-tren-line"></canvas>
               </div>
             </div>
@@ -1900,7 +2561,7 @@
                         <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Tanggal Lahir</th>
                         <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">No. Telepon</th>
                         <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Status</th>
-                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap text-center" style="width: 80px;">Aksi</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap text-center col-action" style="width: 80px; text-align: center;">Aksi</th>
                       </tr>
                     </thead>
                     <tbody id="pegawai-tbody">
@@ -1908,6 +2569,7 @@
                     </tbody>
                   </table>
                 </div>
+                <div id="pegawai-pagination" class="pagination-bar"></div>
               </div>
             </div>
           </section>
@@ -1979,6 +2641,25 @@
                   <span class="text-xs text-[#A1A1AA]">Grafik jumlah akun user yang didaftarkan pada tanggal tertentu</span>
                 </div>
                 <div class="flex items-center gap-2 flex-wrap">
+                  <div class="chart-type-picker-wrap">
+                    <button type="button" class="chart-type-picker-btn" data-chart-target="users" title="Pilih Tipe Grafik" aria-haspopup="true" aria-expanded="false">
+                      <svg class="w-3.5 h-3.5 text-[#A1A1AA] chart-picker-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                      <span class="chart-picker-label">Line</span>
+                      <svg class="w-3 h-3 text-[#71717A] chart-picker-caret transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+                    <div class="chart-type-popover" data-chart-popover="users" role="menu">
+                      <button type="button" class="chart-type-option is-selected" data-chart-type="line" role="menuitemcheckbox" aria-checked="true">
+                        <span class="chart-opt-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                        <svg class="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                        <span>Line Chart</span>
+                      </button>
+                      <button type="button" class="chart-type-option" data-chart-type="bar" role="menuitemcheckbox" aria-checked="false">
+                        <span class="chart-opt-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                        <svg class="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                        <span>Bar Chart</span>
+                      </button>
+                    </div>
+                  </div>
                   <input type="date" id="users-chart-date-filter" class="table-date-input h-9 px-3 rounded-xl bg-[#121214] border border-[#27272A] text-xs text-[#F5F5F5] focus:outline-none focus:border-zinc-400 cursor-pointer transition-colors" title="Filter Tanggal Rekap Users" />
                   <button id="btn-clear-users-chart-date" class="filter-reset-btn is-hidden h-9 px-2.5 rounded-xl bg-[#121214] hover:bg-[#18181B] border border-[#27272A] text-[#A1A1AA] hover:text-white text-xs cursor-pointer transition-all" type="button" title="Reset Filter Tanggal">
                     Reset
@@ -1988,7 +2669,7 @@
                   </span>
                 </div>
               </div>
-              <div class="relative w-full h-[230px] md:h-[250px]">
+              <div class="chart-canvas-wrapper relative w-full h-[230px] md:h-[250px]">
                 <canvas id="users-chart-tren-line"></canvas>
               </div>
             </div>
@@ -2036,9 +2717,8 @@
                         <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">No</th>
                         <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Username</th>
                         <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Nama Lengkap</th>
-                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Password Hint</th>
                         <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Status</th>
-                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap text-center" style="width: 80px;">Aksi</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap text-center col-action" style="width: 80px; text-align: center;">Aksi</th>
                       </tr>
                     </thead>
                     <tbody id="users-tbody">
@@ -2046,7 +2726,212 @@
                     </tbody>
                   </table>
                 </div>
+                <div id="users-pagination" class="pagination-bar"></div>
               </div>
+            </div>
+          </section>
+
+          <!-- TAB 4.5: MANAGEMENT HARI (HARI LIBUR) -->
+          <section id="tab-view-management-hari" class="tab-content-section" style="display: none; flex-direction: column; gap: 24px;">
+            <!-- HEADER HERO -->
+            <div class="tab-header-hero mb-1 flex flex-col gap-1 content-rise">
+              <h1 class="text-2xl font-bold tracking-tight text-white">Management Hari</h1>
+              <p class="text-sm text-[#A1A1AA]">Pilih tanggal pada kalender untuk menerapkan hari libur pegawai</p>
+            </div>
+
+            <!-- BARIS 1: STAT CARD (KIRI) & PREVIEW KALENDER INTERAKTIF (KANAN) -->
+            <div class="mgmt-hari-layout grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <!-- KIRI: 1 STAT CARD (TOTAL HARI LIBUR) -->
+              <div class="stat-card p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-zinc-500 transition-all">
+                <div class="stat-header flex items-center justify-between gap-2">
+                  <span class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Total Hari Libur</span>
+                  <div class="stat-icon-wrapper w-9 h-9 rounded-xl flex items-center justify-center bg-[#121214] text-yellow-400 border border-[#27272A] flex-shrink-0">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                      <line x1="16" y1="2" x2="16" y2="6"></line>
+                      <line x1="8" y1="2" x2="8" y2="6"></line>
+                      <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                  </div>
+                </div>
+                <div id="mgmt-stat-total-libur" class="stat-value text-3xl font-extrabold text-[#F5F5F5] tracking-tight leading-none">0</div>
+              </div>
+
+              <!-- KANAN: PREVIEW KALENDER INTERAKTIF -->
+              <div class="mgmt-calendar-card calendar-card relative w-full max-w-[380px] rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl p-4 flex flex-col gap-2.5">
+                <div class="calendar-header-bar w-full flex items-center justify-between flex-wrap gap-2">
+                  <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg bg-[#121214] border border-[#27272A] flex items-center justify-center text-zinc-300 flex-shrink-0">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                      </svg>
+                    </div>
+                    <div class="flex flex-col">
+                      <h3 class="text-sm font-bold text-[#F5F5F5] leading-snug">Kalender</h3>
+                      <span id="mgmt-calendar-month-label" class="text-[11px] text-zinc-400 font-medium">Memuat kalender...</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button id="btn-mgmt-cal-prev" type="button" class="w-7 h-7 rounded-lg bg-[#121214] hover:bg-[#1C1C20] border border-[#27272A] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer" title="Bulan Sebelumnya">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    </button>
+                    <button id="btn-mgmt-cal-today" type="button" class="h-7 px-2.5 text-[11px] font-semibold rounded-lg bg-[#121214] hover:bg-[#1C1C20] border border-[#27272A] text-zinc-300 hover:text-white transition-colors cursor-pointer" title="Kembali ke Hari Ini">
+                      Hari Ini
+                    </button>
+                    <button id="btn-mgmt-cal-next" type="button" class="w-7 h-7 rounded-lg bg-[#121214] hover:bg-[#1C1C20] border border-[#27272A] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer" title="Bulan Berikutnya">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="calendar-grid-header w-full grid grid-cols-7 gap-1.5 text-center">
+                  <span class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider py-0.5">Sen</span>
+                  <span class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider py-0.5">Sel</span>
+                  <span class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider py-0.5">Rab</span>
+                  <span class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider py-0.5">Kam</span>
+                  <span class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider py-0.5">Jum</span>
+                  <span class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider py-0.5">Sab</span>
+                  <span class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider py-0.5">Min</span>
+                </div>
+
+                <div id="mgmt-calendar-days-grid" class="calendar-grid-days w-full grid grid-cols-7 gap-1.5 text-center">
+                  <!-- Dinamis via JS -->
+                </div>
+
+                <!-- POPOVER DROPDOWN MENU SAAT TANGGAL DIKLIK -->
+                <div id="mgmt-cal-popover" class="chart-type-popover mgmt-cal-popover w-[264px]" role="dialog" aria-label="Atur Hari Libur">
+                  <div class="flex flex-col gap-0.5 pb-2 border-b border-[#1E1E22]">
+                    <span class="text-[10px] tracking-wider font-semibold text-zinc-500">Pengaturan Tanggal</span>
+                    <span id="mgmt-popover-date-label" class="text-xs font-bold text-white">-</span>
+                  </div>
+
+                  <div id="mgmt-popover-desc-group" class="flex flex-col gap-1.5">
+                    <label for="mgmt-popover-desc-input" class="text-[11px] font-medium text-zinc-400">Alasan</label>
+                    <input id="mgmt-popover-desc-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="h-8 px-2.5 rounded-lg bg-[#121214] border border-[#27272A] text-xs text-white placeholder-zinc-500 focus:outline-none" placeholder="Contoh: Cuti Bersama" />
+                  </div>
+
+                  <div class="flex items-center justify-end gap-1.5 pt-2.5">
+                    <button id="btn-mgmt-popover-cancel" type="button" class="h-7 px-2.5 rounded-lg bg-[#121214] hover:bg-[#1C1C20] border border-[#27272A] text-[11px] font-medium text-zinc-300 cursor-pointer">
+                      Batal
+                    </button>
+                    <button id="btn-mgmt-popover-save" type="button" class="h-7 px-3 rounded-lg bg-white hover:bg-zinc-200 text-black text-[11px] font-bold cursor-pointer transition-colors">
+                      Terapkan
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- BARIS 2: TABEL DAFTAR HARI LIBUR (No, Tanggal, Description, Aksi) -->
+            <div class="table-card w-full rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl p-5 flex flex-col gap-4">
+              <div class="table-header-bar flex items-center justify-between flex-wrap gap-3">
+                <div class="table-title-group flex flex-col gap-0.5">
+                  <h3 class="table-title text-base font-bold text-[#F5F5F5] tracking-tight">Daftar Hari Libur</h3>
+                  <span class="table-subtitle text-xs text-[#A1A1AA]">Tanggal yang ditetapkan sebagai hari libur pegawai</span>
+                </div>
+              </div>
+
+              <div class="table-floating-wrap w-full rounded-xl border border-[#1E1E22] overflow-hidden bg-[#050507]">
+                <div class="table-responsive w-full overflow-x-auto">
+                  <table class="modern-table w-full text-left text-sm border-collapse">
+                    <thead>
+                      <tr>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap text-center" style="width: 56px;">No</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Tanggal</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Description</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap text-center" style="width: 100px;">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="mgmt-hari-tbody">
+                      <!-- Dinamis via JS -->
+                    </tbody>
+                  </table>
+                </div>
+                <div id="mgmt-hari-pagination" class="pagination-bar"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 5: SETTINGS & PEMBARUAN SISTEM -->
+          <section id="tab-view-settings" class="tab-content-section max-w-2xl" style="display: none; flex-direction: column; gap: 16px;">
+            <!-- HEADER HERO SETTINGS -->
+            <div class="tab-header-hero mb-0.5 flex flex-col gap-1 content-rise">
+              <h1 class="text-xl font-bold tracking-tight text-white">Settings &amp; Pembaruan Sistem</h1>
+              <p class="text-xs text-[#A1A1AA]">Konfigurasi pembaruan otomatis dan preferensi sistem</p>
+            </div>
+
+            <!-- KARTU STATUS PEMBARUAN & PERIKSA MANUAL -->
+            <div class="stat-card p-4 sm:p-5 rounded-xl bg-[#08080A] border border-[#1E1E22] shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-zinc-500 transition-all">
+              <div class="flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center bg-[#121214] text-white border border-[#27272A] shrink-0">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                  </svg>
+                </div>
+                <div class="flex flex-col gap-0.5">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="text-sm font-bold text-white tracking-tight">Status Versi Aplikasi</h3>
+                    <span class="text-zinc-600 font-light">|</span>
+                    <span id="settings-current-version-badge" class="text-xs font-semibold text-zinc-200">V.1.0.9</span>
+                    <span class="text-zinc-600 font-light">|</span>
+                    <span id="settings-update-status-badge" class="text-xs font-medium text-emerald-400">Versi Terbaru</span>
+                  </div>
+                  <p class="text-xs text-[#A1A1AA]">
+                    Terakhir diperiksa: <span id="settings-last-checked-text" class="text-zinc-300 font-medium">Belum pernah diperiksa</span>
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <button id="btn-settings-check-update" type="button" class="inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-[#18181B] border border-white/15 hover:bg-[#27272A] hover:border-white/30 active:scale-[0.98] transition-all cursor-pointer shadow-sm">
+                  Check Update Sekarang
+                </button>
+              </div>
+            </div>
+
+            <!-- FORM PENGATURAN PEMBARUAN & KONEKTIVITAS -->
+            <div class="p-4 sm:p-5 rounded-xl bg-[#08080A] border border-[#1E1E22] shadow-lg flex flex-col gap-4">
+              <div class="flex flex-col gap-0.5 pb-3 border-b border-[#1E1E22]">
+                <h2 class="text-base font-bold text-white tracking-tight">Konfigurasi Pembaruan Otomatis</h2>
+                <p class="text-xs text-[#A1A1AA]">Atur jadwal pengecekan pembaruan otomatis di latar belakang</p>
+              </div>
+
+              <form id="form-settings-update" class="flex flex-col gap-4" autocomplete="off">
+                <!-- Interval Pengecekan (Menit) -->
+                <div class="flex flex-col gap-1.5 max-w-sm">
+                  <label for="input-setting-interval" class="text-xs font-semibold text-zinc-300">
+                    Interval Auto-Check (Menit) <span class="text-red-400">*</span>
+                  </label>
+                  <div class="relative flex items-center">
+                    <input
+                      type="number"
+                      id="input-setting-interval"
+                      name="check_interval_minutes"
+                      min="1"
+                      max="1440"
+                      class="w-full h-10 px-3 rounded-lg border border-white/[0.08] bg-[#0E0E10] text-white text-sm placeholder:text-zinc-500 focus:border-white/[0.25] focus:outline-none transition-all"
+                      placeholder="Contoh: 60"
+                      required
+                    />
+                  </div>
+                  <span class="text-[11px] text-[#A1A1AA]">
+                    Pengecekan pembaruan otomatis berkala (default: 60 menit).
+                  </span>
+                </div>
+
+                <!-- TOMBOL SIMPAN -->
+                <div class="flex items-center justify-end gap-3 pt-3 border-t border-[#1E1E22]">
+                  <button
+                    type="submit"
+                    id="btn-save-settings"
+                    class="inline-flex items-center justify-center px-5 py-2 rounded-lg text-xs font-semibold text-white bg-[#18181B] border border-white/15 hover:bg-[#27272A] hover:border-white/25 active:bg-[#121214] active:scale-[0.98] transition-all cursor-pointer shadow-none"
+                  >
+                    Simpan Pengaturan
+                  </button>
+                </div>
+              </form>
             </div>
           </section>
 
@@ -2059,11 +2944,12 @@
          MODAL DETAIL ABSENSI (Foto Absen Masuk & Foto Absen Pulang)
          Non-transparan, rapi, responsif, tanpa badge dan tanpa circle
          ========================================================================== -->
-    <div id="attendance-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 opacity-0 pointer-events-none transition-opacity duration-200">
+    <template id="template-attendance-modal">
+<div id="attendance-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 opacity-0 pointer-events-none transition-opacity duration-200">
       <div class="modal-card relative w-full max-w-2xl bg-[#08080A] border border-[#222226] rounded-2xl shadow-2xl overflow-hidden flex flex-col p-6 sm:p-7 transform scale-95 transition-transform duration-200 max-h-[92vh]">
         
         <!-- Header Modal -->
-        <div class="flex items-start justify-between">
+        <div class="modal-header-clean flex items-start justify-between shrink-0 mb-3">
           <div class="flex flex-col">
             <h3 class="text-lg font-bold text-white tracking-tight">Detail</h3>
             <p class="text-xs text-[#71717A] mt-0.5">Informasi rincian absen dan dokumentasi foto</p>
@@ -2077,7 +2963,7 @@
         </div>
 
         <!-- Body Modal -->
-        <div class="pt-4 overflow-y-auto flex flex-col gap-5 bg-transparent">
+        <div class="modal-detail-body pt-2 overflow-y-auto flex-1 min-h-0 flex flex-col gap-5 bg-transparent pr-1">
           <!-- Info Ringkas (List Breakdown Kebawah Tanpa Card) -->
           <div class="modal-emp-info flex flex-col gap-2.5">
             <div class="info-item flex flex-col">
@@ -2132,23 +3018,25 @@
           </div>
         </div>
 
-        <!-- Footer Modal (Pill button tanpa box footer card) -->
-        <div class="flex items-center justify-end pt-4 mt-1">
+        <!-- Footer Modal (Selalu tampil di bawah, tidak terpotong) -->
+        <div class="modal-footer-clean shrink-0 flex items-center justify-end pt-3 mt-2 border-t border-[#1E1E22]">
           <button id="btn-modal-close-footer" class="h-10 px-6 text-xs font-semibold rounded-xl bg-[#121214] hover:bg-[#18181B] border border-[#27272A] text-[#F5F5F5] transition-colors cursor-pointer" type="button">
             Tutup
           </button>
         </div>
       </div>
     </div>
+    </template>
 
     <!-- ==========================================================================
          MODAL FORM PEGAWAI (TAMBAH & EDIT DATA PEGAWAI - TAILWIND & CLEAN UI)
          ========================================================================== -->
-    <div id="employee-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 opacity-0 pointer-events-none transition-opacity duration-200">
-      <div class="modal-card relative w-full max-w-lg bg-[#08080A] border border-[#222226] rounded-2xl shadow-2xl overflow-hidden flex flex-col p-6 sm:p-7 transform scale-95 transition-transform duration-200 max-h-[92vh]">
+    <template id="template-employee-modal">
+<div id="employee-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 opacity-0 pointer-events-none transition-opacity duration-200">
+      <div class="modal-card relative w-full max-w-lg bg-[#08080A] border border-[#222226] rounded-2xl shadow-2xl overflow-hidden flex flex-col p-5 sm:p-7 transform scale-95 transition-transform duration-200 max-h-[90vh]">
         
         <!-- Header Modal Form (Clean, Modern, Un-boxed Sesuai Gambar 2) -->
-        <div class="modal-header-clean flex items-start justify-between">
+        <div class="modal-header-clean flex items-start justify-between shrink-0 mb-3">
           <div class="flex flex-col">
             <h3 id="employee-modal-title" class="text-lg font-bold text-white tracking-tight">Edit Data Pegawai</h3>
             <p id="employee-modal-subtitle" class="text-xs text-[#71717A] mt-0.5">Kelola data pegawai dan hak akses akun absen</p>
@@ -2162,83 +3050,101 @@
         </div>
 
         <!-- Form Body -->
-        <form id="form-employee" action="javascript:void(0);" method="POST" onsubmit="event.preventDefault();" class="pt-4 overflow-y-auto flex flex-col gap-4 bg-transparent">
+        <form id="form-employee" novalidate action="javascript:void(0);" method="POST" onsubmit="event.preventDefault();" class="flex-1 min-h-0 flex flex-col overflow-hidden bg-transparent">
           <input type="hidden" id="emp-form-id" value="" />
           
-          <!-- Field: Nama Lengkap -->
-          <div class="flex flex-col gap-1.5">
-            <label for="emp-form-name" class="text-xs font-bold text-white flex items-center gap-1">
-              Nama Lengkap <span class="text-red-500">*</span>
-            </label>
-            <input type="text" id="emp-form-name" required placeholder="Contoh: Rais" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm font-medium focus:outline-none focus:border-zinc-500 transition-colors" />
-          </div>
-
-          <!-- Field 2 Kolom: Username & Jenis Kelamin -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="modal-form-fields flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-4">
+            <!-- Field: Nama Lengkap -->
             <div class="flex flex-col gap-1.5">
-              <label for="emp-form-username" class="text-xs font-bold text-white flex items-center gap-1">
-                Username <span class="text-red-500">*</span>
+              <label for="emp-form-name" class="text-xs font-bold text-white flex items-center gap-1">
+                Nama Lengkap <span class="text-red-500">*</span>
               </label>
-              <input type="text" id="emp-form-username" required placeholder="Contoh: muhammad.rais" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm font-mono focus:outline-none focus:border-zinc-500 transition-colors" />
-              <span class="text-[11px] text-[#71717A] italic mt-0.5">*huruf kecil &amp; tanpa spasi</span>
+              <input type="text" id="emp-form-name" required placeholder="Contoh: Rais" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm font-medium focus:outline-none focus:border-zinc-500 transition-colors" />
             </div>
 
+            <!-- Field 2 Kolom: Username & Jenis Kelamin -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="flex flex-col gap-1.5">
+                <label for="emp-form-username" class="text-xs font-bold text-white flex items-center gap-1">
+                  Username <span class="text-red-500">*</span>
+                </label>
+                <input type="text" id="emp-form-username" required placeholder="Contoh: muhammad.rais" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm font-mono focus:outline-none focus:border-zinc-500 transition-colors" />
+                <span class="text-[11px] text-[#71717A] italic mt-0.5">*huruf kecil &amp; tanpa spasi</span>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="emp-form-gender" class="text-xs font-bold text-white flex items-center gap-1">
+                  Jenis Kelamin <span class="text-red-500">*</span>
+                </label>
+                <select id="emp-form-gender" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] text-sm font-medium focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer">
+                  <option value="L">Laki-laki</option>
+                  <option value="P">Perempuan</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Field 2 Kolom: Tanggal Lahir & No. Telepon -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="flex flex-col gap-1.5">
+                <label for="emp-form-birth" class="text-xs font-bold text-white flex items-center gap-1">
+                  Tanggal Lahir <span class="text-red-500">*</span>
+                </label>
+                <input type="date" id="emp-form-birth" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] text-sm focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer" />
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="emp-form-phone" class="text-xs font-bold text-white">No. Telepon</label>
+                <input type="tel" id="emp-form-phone" placeholder="081377889900" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm focus:outline-none focus:border-zinc-500 transition-colors" />
+              </div>
+            </div>
+
+            <!-- Field: Status (Hanya Status) -->
             <div class="flex flex-col gap-1.5">
-              <label for="emp-form-gender" class="text-xs font-bold text-white flex items-center gap-1">
-                Jenis Kelamin <span class="text-red-500">*</span>
+              <label for="emp-form-status" class="text-xs font-bold text-white flex items-center gap-1">
+                Status <span class="text-red-500">*</span>
               </label>
-              <select id="emp-form-gender" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] text-sm font-medium focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer">
-                <option value="L">Laki-laki</option>
-                <option value="P">Perempuan</option>
+              <select id="emp-form-status" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] text-sm font-medium focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer">
+                <option value="active">Aktif</option>
+                <option value="nonactive">Nonaktif</option>
               </select>
             </div>
-          </div>
 
-          <!-- Field 2 Kolom: Tanggal Lahir & No. Telepon -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="flex flex-col gap-1.5">
-              <label for="emp-form-birth" class="text-xs font-bold text-white">Tanggal Lahir</label>
-              <input type="date" id="emp-form-birth" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] text-sm focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer" />
+            <!-- Field 2 Kolom: Kata Sandi & Password Hint -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="flex flex-col gap-1.5">
+                <label for="emp-form-password" class="text-xs font-bold text-white flex items-center gap-1">
+                  Kata Sandi <span id="emp-form-password-star" class="text-red-500">*</span>
+                </label>
+                <div class="relative flex items-center">
+                  <input type="password" id="emp-form-password" placeholder="Password" class="w-full h-11 pl-4 pr-11 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm focus:outline-none focus:border-zinc-500 transition-colors" />
+                  <button type="button" id="toggle-emp-form-password" class="absolute right-3 p-1.5 flex items-center justify-center bg-transparent border-0 shadow-none text-zinc-400 hover:text-white transition-colors cursor-pointer" style="background: transparent !important; border: none !important;" aria-label="Lihat kata sandi" title="Lihat kata sandi">
+                    <svg class="icon-eye-open w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="7" r="3" />
+                    </svg>
+                    <svg class="icon-eye-closed w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="emp-form-password-hint" class="text-xs font-bold text-white">Password Hint</label>
+                <input type="text" id="emp-form-password-hint" placeholder="Contoh: tanggal lahir, hewan, dll" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm focus:outline-none focus:border-zinc-500 transition-colors" />
+              </div>
             </div>
 
-            <div class="flex flex-col gap-1.5">
-              <label for="emp-form-phone" class="text-xs font-bold text-white">No. Telepon</label>
-              <input type="tel" id="emp-form-phone" placeholder="081377889900" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm focus:outline-none focus:border-zinc-500 transition-colors" />
-            </div>
+            <div id="emp-form-error" class="hidden text-xs text-red-500 font-medium py-1"></div>
           </div>
 
-          <!-- Field: Status (Hanya Status) -->
-          <div class="flex flex-col gap-1.5">
-            <label for="emp-form-status" class="text-xs font-bold text-white flex items-center gap-1">
-              Status <span class="text-red-500">*</span>
-            </label>
-            <select id="emp-form-status" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] text-sm font-medium focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer">
-              <option value="active">Aktif</option>
-              <option value="nonactive">Nonaktif</option>
-            </select>
-          </div>
-
-          <!-- Field 2 Kolom: Kata Sandi & Password Hint -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="flex flex-col gap-1.5">
-              <label for="emp-form-password" class="text-xs font-bold text-white">Kata Sandi</label>
-              <input type="password" id="emp-form-password" placeholder="Password" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm focus:outline-none focus:border-zinc-500 transition-colors" />
-            </div>
-
-            <div class="flex flex-col gap-1.5">
-              <label for="emp-form-password-hint" class="text-xs font-bold text-white">Password Hint</label>
-              <input type="text" id="emp-form-password-hint" placeholder="Contoh: tanggal lahir, hewan, dll" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm focus:outline-none focus:border-zinc-500 transition-colors" />
-            </div>
-          </div>
-
-          <div id="emp-form-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/20 py-2.5 px-3.5 rounded-xl font-medium"></div>
-
-          <!-- Footer Modal Form (Sesuai Gambar 2) -->
-          <div class="flex items-center justify-end gap-3 pt-3 mt-1">
-            <button id="btn-cancel-emp-modal" type="button" class="h-10 px-6 text-xs font-semibold rounded-xl bg-[#121214] hover:bg-[#18181B] border border-[#27272A] text-[#F5F5F5] transition-colors cursor-pointer">
+          <!-- Footer Modal Form (Selalu tampil di bawah, tidak tenggelam) -->
+          <div class="modal-footer-clean shrink-0 flex items-center justify-end gap-3 pt-3 mt-2 border-t border-[#1E1E22]">
+            <button id="btn-cancel-emp-modal" type="button" class="h-10 px-5 text-xs font-semibold rounded-xl bg-[#121214] hover:bg-[#18181B] border border-[#27272A] text-[#F5F5F5] transition-colors cursor-pointer">
               Batal
             </button>
-            <button id="btn-save-emp" type="submit" class="h-10 px-6 text-xs font-bold rounded-xl bg-white hover:bg-[#EDEDED] text-black flex items-center gap-2 shadow-md transition-all cursor-pointer">
+            <button id="btn-save-emp" type="submit" class="h-10 px-5 text-xs font-bold rounded-xl bg-white hover:bg-[#EDEDED] text-black flex items-center gap-2 shadow-md transition-all cursor-pointer">
               <svg class="w-4 h-4 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="20 6 9 17 4 12"></polyline>
               </svg>
@@ -2248,15 +3154,17 @@
         </form>
       </div>
     </div>
+    </template>
 
     <!-- ==========================================================================
          MODAL FORM TAMBAH / EDIT USER
          ========================================================================== -->
-    <div id="user-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 opacity-0 pointer-events-none transition-opacity duration-200">
-      <div class="modal-card relative w-full max-w-lg bg-[#08080A] border border-[#222226] rounded-2xl shadow-2xl overflow-hidden flex flex-col p-6 sm:p-7 transform scale-95 transition-transform duration-200 max-h-[92vh]">
+    <template id="template-user-modal">
+<div id="user-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 opacity-0 pointer-events-none transition-opacity duration-200">
+      <div class="modal-card relative w-full max-w-lg bg-[#08080A] border border-[#222226] rounded-2xl shadow-2xl overflow-hidden flex flex-col p-5 sm:p-7 transform scale-95 transition-transform duration-200 max-h-[90vh]">
         
         <!-- Header Modal Form -->
-        <div class="modal-header-clean flex items-start justify-between">
+        <div class="modal-header-clean flex items-start justify-between shrink-0 mb-3">
           <div class="flex flex-col">
             <h3 id="user-modal-title" class="text-lg font-bold text-white tracking-tight">Edit Data User</h3>
             <p id="user-modal-subtitle" class="text-xs text-[#71717A] mt-0.5">Kelola akun pengguna dan hak akses sistem</p>
@@ -2270,59 +3178,75 @@
         </div>
 
         <!-- Form Body -->
-        <form id="form-user" action="javascript:void(0);" method="POST" onsubmit="event.preventDefault();" class="pt-4 overflow-y-auto flex flex-col gap-4 bg-transparent">
+        <form id="form-user" novalidate action="javascript:void(0);" method="POST" onsubmit="event.preventDefault();" class="flex-1 min-h-0 flex flex-col overflow-hidden bg-transparent">
           <input type="hidden" id="user-form-id" value="" />
           
-          <!-- Field: Nama Lengkap -->
-          <div class="flex flex-col gap-1.5">
-            <label for="user-form-name" class="text-xs font-bold text-white flex items-center gap-1">
-              Nama Lengkap <span class="text-red-500">*</span>
-            </label>
-            <input type="text" id="user-form-name" required placeholder="Contoh: Admin Kanwil" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm font-medium focus:outline-none focus:border-zinc-500 transition-colors" />
-          </div>
-
-          <!-- Field 2 Kolom: Username & Status -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="modal-form-fields flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-4">
+            <!-- Field: Nama Lengkap -->
             <div class="flex flex-col gap-1.5">
-              <label for="user-form-username" class="text-xs font-bold text-white flex items-center gap-1">
-                Username <span class="text-red-500">*</span>
+              <label for="user-form-name" class="text-xs font-bold text-white flex items-center gap-1">
+                Nama Lengkap <span class="text-red-500">*</span>
               </label>
-              <input type="text" id="user-form-username" required placeholder="Contoh: admin" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm font-mono focus:outline-none focus:border-zinc-500 transition-colors" />
-              <span class="text-[11px] text-[#71717A] italic mt-0.5">*huruf kecil &amp; tanpa spasi</span>
+              <input type="text" id="user-form-name" required placeholder="Contoh: Admin Kanwil" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm font-medium focus:outline-none focus:border-zinc-500 transition-colors" />
             </div>
 
-            <div class="flex flex-col gap-1.5">
-              <label for="user-form-status" class="text-xs font-bold text-white flex items-center gap-1">
-                Status <span class="text-red-500">*</span>
-              </label>
-              <select id="user-form-status" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] text-sm font-medium focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer">
-                <option value="active">Aktif</option>
-                <option value="nonactive">Nonaktif</option>
-              </select>
+            <!-- Field 2 Kolom: Username & Status -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="flex flex-col gap-1.5">
+                <label for="user-form-username" class="text-xs font-bold text-white flex items-center gap-1">
+                  Username <span class="text-red-500">*</span>
+                </label>
+                <input type="text" id="user-form-username" required placeholder="Contoh: admin" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm font-mono focus:outline-none focus:border-zinc-500 transition-colors" />
+                <span class="text-[11px] text-[#71717A] italic mt-0.5">*huruf kecil &amp; tanpa spasi</span>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="user-form-status" class="text-xs font-bold text-white flex items-center gap-1">
+                  Status <span class="text-red-500">*</span>
+                </label>
+                <select id="user-form-status" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] text-sm font-medium focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer">
+                  <option value="active">Aktif</option>
+                  <option value="nonactive">Nonaktif</option>
+                </select>
+              </div>
             </div>
+
+            <!-- Field 2 Kolom: Kata Sandi & Password Hint -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="flex flex-col gap-1.5">
+                <label for="user-form-password" class="text-xs font-bold text-white flex items-center gap-1">
+                  Kata Sandi <span id="user-form-password-star" class="text-red-500">*</span>
+                </label>
+                <div class="relative flex items-center">
+                  <input type="password" id="user-form-password" placeholder="Password" class="w-full h-11 pl-4 pr-11 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm focus:outline-none focus:border-zinc-500 transition-colors" />
+                  <button type="button" id="toggle-user-form-password" class="absolute right-3 p-1.5 flex items-center justify-center bg-transparent border-0 shadow-none text-zinc-400 hover:text-white transition-colors cursor-pointer" style="background: transparent !important; border: none !important;" aria-label="Lihat kata sandi" title="Lihat kata sandi">
+                    <svg class="icon-eye-open w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="7" r="3" />
+                    </svg>
+                    <svg class="icon-eye-closed w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="user-form-password-hint" class="text-xs font-bold text-white">Password Hint</label>
+                <input type="text" id="user-form-password-hint" placeholder="Contoh: admin123" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm focus:outline-none focus:border-zinc-500 transition-colors" />
+              </div>
+            </div>
+
+            <div id="user-form-error" class="hidden text-xs text-red-500 font-medium py-1"></div>
           </div>
-
-          <!-- Field 2 Kolom: Kata Sandi & Password Hint -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="flex flex-col gap-1.5">
-              <label for="user-form-password" class="text-xs font-bold text-white">Kata Sandi</label>
-              <input type="password" id="user-form-password" placeholder="Password" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm focus:outline-none focus:border-zinc-500 transition-colors" />
-            </div>
-
-            <div class="flex flex-col gap-1.5">
-              <label for="user-form-password-hint" class="text-xs font-bold text-white">Password Hint</label>
-              <input type="text" id="user-form-password-hint" placeholder="Contoh: admin123" class="h-11 px-4 rounded-xl border border-[#27272A] bg-[#121214] text-[#F5F5F5] placeholder-zinc-600 text-sm focus:outline-none focus:border-zinc-500 transition-colors" />
-            </div>
-          </div>
-
-          <div id="user-form-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/20 py-2.5 px-3.5 rounded-xl font-medium"></div>
 
           <!-- Footer Modal Form -->
-          <div class="flex items-center justify-end gap-3 pt-3 mt-1">
-            <button id="btn-cancel-user-modal" type="button" class="h-10 px-6 text-xs font-semibold rounded-xl bg-[#121214] hover:bg-[#18181B] border border-[#27272A] text-[#F5F5F5] transition-colors cursor-pointer">
+          <div class="modal-footer-clean shrink-0 flex items-center justify-end gap-3 pt-3 mt-2 border-t border-[#1E1E22]">
+            <button id="btn-cancel-user-modal" type="button" class="h-10 px-5 text-xs font-semibold rounded-xl bg-[#121214] hover:bg-[#18181B] border border-[#27272A] text-[#F5F5F5] transition-colors cursor-pointer">
               Batal
             </button>
-            <button id="btn-save-user" type="submit" class="h-10 px-6 text-xs font-bold rounded-xl bg-white hover:bg-[#EDEDED] text-black flex items-center gap-2 shadow-md transition-all cursor-pointer">
+            <button id="btn-save-user" type="submit" class="h-10 px-5 text-xs font-bold rounded-xl bg-white hover:bg-[#EDEDED] text-black flex items-center gap-2 shadow-md transition-all cursor-pointer">
               <svg class="w-4 h-4 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="20 6 9 17 4 12"></polyline>
               </svg>
@@ -2332,6 +3256,7 @@
         </form>
       </div>
     </div>
+    </template>
 
     <!-- ==========================================================================
          CUSTOM MODAL KONFIRMASI HAPUS (DARK LUXURY CONFIRMATION DIALOG)

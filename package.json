@@ -1,17 +1,30 @@
 {
-  "name": "aplikasi-absen",
+  "name": "absen-kemenkum-babel",
+  "description": "Absen Kemenkum Babel",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.9",
   "type": "module",
   "scripts": {
-    "dev": "tauri dev",
-    "build": "tauri build",
+    "bump": "node scripts/bump-version.js",
+    "build:css": "tailwindcss -c ./tailwind.config.cjs -i ./src/assets/css/tailwind-input.css -o ./src/assets/css/tailwind.css --minify",
+    "watch:css": "tailwindcss -c ./tailwind.config.cjs -i ./src/assets/css/tailwind-input.css -o ./src/assets/css/tailwind.css --watch",
+    "dev": "vite",
+    "build": "npm run build:css && vite build",
+    "build:tauri": "npm run build && tauri build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "typegen": "python scripts/generate_ipc_contracts.py",
     "tauri": "tauri"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2"
+    "@tauri-apps/cli": "^2",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
   },
   "dependencies": {
+    "@sweetalert2/theme-dark": "^5.0.27",
     "chart.js": "^4.6.1",
     "sweetalert2": "^11.26.25"
   }

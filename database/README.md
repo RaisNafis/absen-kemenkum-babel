@@ -1,4 +1,4 @@
-# Basis Data Sistem Absensi Pegawai Kanwil Kemenkumham Babel
+# Basis Data Sistem Absensi Pegawai Kanwil Kemenkum Babel
 
 Direktori ini memuat berkas skema dan basis data SQLite lokal untuk aplikasi Sistem Absensi.
 

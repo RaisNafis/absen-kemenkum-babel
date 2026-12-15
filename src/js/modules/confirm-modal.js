@@ -71,6 +71,9 @@ export class ConfirmModalController {
         return;
       }
 
+      if (this._activeResolver) {
+        this._activeResolver(false);
+      }
       this._activeResolver = resolve;
 
       if (this.titleEl) this.titleEl.textContent = title;
@@ -87,13 +90,25 @@ export class ConfirmModalController {
         }
       }
 
-      this.modal.classList.add('active');
+      // Pastikan gaya display inline bersih dan aktifkan flex
+      this.modal.style.removeProperty('display');
+      this.modal.style.display = 'flex';
+
+      // Paksa kalkulasi gaya awal (reflow) sebelum mengaktifkan transisi
+      void this.modal.offsetHeight;
+      const card = this.modal.querySelector('.modal-card');
+      if (card) void card.offsetHeight;
+
+      requestAnimationFrame(() => {
+        if (this.modal) this.modal.classList.add('active');
+      });
     });
   }
 
   close(result) {
     if (this.modal) {
       this.modal.classList.remove('active');
+      this.modal.style.removeProperty('display');
     }
     if (this._activeResolver) {
       const resolve = this._activeResolver;

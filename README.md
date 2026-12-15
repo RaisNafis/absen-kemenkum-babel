@@ -1,78 +1,105 @@
-# Sistem Absensi Pegawai - Kanwil Kemenkumham Babel
+# Absen Kemenkum Babel
 
-Aplikasi presensi desktop terintegrasi berbasis **Tauri v2**, **Rust**, **SQLite**, dan **Vanilla Web Technologies** (HTML5, Modern Modular CSS, ECMAScript Modules).
+Aplikasi desktop presensi pegawai untuk Kanwil Kemenkum Babel. Dibangun dengan **Tauri v2**, backend **Rust**, frontend **Vanilla JS / Tailwind CSS / Vite**, serta penyimpanan lokal **SQLite** dan sinkronisasi **Supabase**.
 
----
+## Stack
 
-## Struktur Direktori Proyek
+- **Desktop & Backend**: Tauri 2, Rust (`rusqlite`, `r2d2_sqlite`, `argon2`, `reqwest`, `tokio`)
+- **Frontend**: Vanilla ES Modules, Tailwind CSS 3, Vite 8, Chart.js 4, SweetAlert2
+- **Database & Storage**: SQLite (lokal), Supabase (REST API & Storage)
+
+## Struktur Proyek
 
 ```
 aplikasi_absen/
-├── database/                   # Skema dan basis data SQLite
-│   ├── absensi.db              # Database SQLite lokal utama
-│   ├── absensi-flow.txt        # Spesifikasi alur bisnis & skema entitas
-│   ├── schema.sql              # Definisi skema tabel SQL
-│   ├── seed.py                 # Skrip penyedia data awal (dummy data)
-│   └── README.md               # Dokumentasi database
-│
-├── src/                        # Frontend UI (Vanilla JS & Modern CSS)
-│   ├── assets/
-│   │   └── img/                # Gambar aset (bg-gedung, logokemenkum)
-│   ├── css/
-│   │   ├── variables.css       # Token desain & palet warna (Dark/Light mode)
-│   │   ├── base.css            # Tipografi dasar & latar ambient blur
-│   │   ├── auth.css            # Tata letak kartu split screen halaman login
-│   │   ├── forms.css           # Kontrol input, label error, dan checkbox
-│   │   ├── buttons.css         # Tombol utama, circle spinner, & toggle tema
-│   │   └── dashboard.css       # Layout dashboard admin, sidebar, kartu, & modal
+├── src/
+│   ├── assets/                 # Gambar & CSS input Tailwind
 │   ├── js/
-│   │   ├── api.js              # Jembatan IPC Tauri & fallback web preview
-│   │   ├── auth.js             # Controller login, circle animation, & validasi
-│   │   ├── dashboard.js        # Controller dashboard, filter tanggal, modal, & CSV
-│   │   └── theme.js            # Pengelola tema sistem (Light / Dark)
-│   ├── index.html              # Halaman utama aplikasi (Login & Admin Dashboard)
-│   ├── main.js                 # Entry point inisialisasi modul JavaScript
-│   └── styles.css              # Root stylesheet modular
-│
-├── src-tauri/                  # Backend Desktop Rust
-│   ├── Cargo.toml              # Manifest dependensi Rust (Tauri, Rusqlite, Serde)
-│   ├── tauri.conf.json         # Konfigurasi desktop Tauri & bundler ikon
-│   ├── icons/                  # Ikon aplikasi multi-resolusi Pengayoman Kemenkumham
-│   └── src/
-│       ├── main.rs             # Binary entry point
-│       ├── lib.rs              # Tauri builder & registrasi invoke handler
-│       ├── db.rs               # Handler koneksi SQLite & kueri presensi
-│       ├── commands/
-│       │   ├── mod.rs          # Export modul perintah Tauri
-│       │   ├── auth.rs         # Perintah autentikasi login via SQLite
-│       │   └── admin.rs        # Perintah ringkasan dashboard, riwayat, & CSV
-│       └── models/
-│           └── mod.rs          # Struct data entitas & DTO transfer object
-│
-├── package.json                # Konfigurasi npm script
-└── README.md                   # Dokumentasi proyek
+│   │   ├── api.js              # Bridge IPC Tauri & fallback
+│   │   ├── auth.js             # Controller login
+│   │   ├── config.js           # Konfigurasi & APP_VERSION runtime
+│   │   ├── dashboard.js        # Controller utama dashboard
+│   │   ├── session.js          # Manajemen sesi lokal
+│   │   ├── theme.js            # Pengaturan tema
+│   │   ├── modules/            # Modal, kamera, konfirmasi
+│   │   ├── services/           # Layer komunikasi backend
+│   │   └── tabs/               # View tab (Dashboard, Riwayat, Pegawai, Users, Management Hari, Settings, Employee Absen)
+│   ├── index.html
+│   └── main.js
+├── src-tauri/
+│   ├── src/
+│   │   ├── commands/           # IPC handlers (auth, admin, updater)
+│   │   ├── models/             # Struct & DTO
+│   │   ├── db.rs               # Koneksi SQLite & kueri
+│   │   ├── lib.rs              # Setup Tauri & daftar invoke handler
+│   │   └── main.rs
+│   ├── Cargo.toml
+│   └── tauri.conf.json
+├── scripts/
+│   ├── bump-version.js         # Sinkronisasi versi aplikasi
+│   └── generate_ipc_contracts.py
+├── package.json
+├── tailwind.config.cjs
+└── vite.config.js
 ```
 
----
+## Pengembangan Lokal
 
-## Akun Default Admin
-- **Username**: `admin@kemenkumbabel.id`
-- **Kata Sandi**: `admin123`
+Prasyarat: Node.js, Rust toolchain (`cargo`), dan WebView2 (Windows).
 
----
+```bash
+npm install
 
-## Fitur Utama
+# Jalankan frontend dev server saja
+npm run dev
 
-1. **Autentikasi Aman**:
-   - Terintegrasi langsung dengan database SQLite lokal.
-   - Penanganan error dinamis pada label teks merah di bawah input tanpa pop-up native browser.
-   - Animasi lingkaran loading modern (*circle spinner*) saat proses autentikasi berlangsung.
-2. **Admin Dashboard Terpadu**:
-   - Sidebar navigasi modern (*Dashboard, Riwayat Absen, Data Pegawai, Export CSV, Logout*).
-   - Filter presensi dinamis berdasarkan tanggal.
-   - 4 Kartu Statistik Kehadiran (*Yang Tidak Absen Pergi, Yang Tidak Absen Pulang, Yang Telat Absen, Total Kehadiran*).
-   - Modal detail presensi dengan pratinjau **Foto Absen Masuk** dan **Foto Absen Pulang**.
-   - Ekspor rekapitulasi presensi ke format `.csv`.
-3. **Dual Mode Desain**:
-   - Dark Mode elegan bergaya ChatGPT (`#171717`, `#212121`, `#2f2f2f`).
-   - Light Mode resmi instansi dengan warna khas Kemenkumham (`#000633`).
+# Jalankan aplikasi desktop dalam mode dev
+npm run tauri dev
+```
+
+Perintah utilitas lain:
+
+```bash
+npm run build        # Build CSS (Tailwind) + frontend (Vite) ke dist/
+npm run typecheck    # Cek tipe TypeScript (tsc --noEmit)
+npm run typegen      # Generate kontrak IPC
+```
+
+## Update Versi & Build Rilis
+
+### 1. Bump Versi
+
+```bash
+# Cek versi aktif
+npm run bump
+
+# Ubah versi (format SemVer X.Y.Z)
+npm run bump 1.0.9
+```
+
+Skrip ini menyinkronkan versi di `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `src/js/config.js`, dan `src/index.html`.
+
+### 2. Build Installer Windows
+
+```bash
+npm run build:tauri
+```
+
+Output hasil build berada di:
+- **NSIS Setup**: `src-tauri/target/release/bundle/nsis/Absen Kemenkum Babel_<versi>_x64-setup.exe`
+- **MSI (WiX)**: `src-tauri/target/release/bundle/msi/Absen Kemenkum Babel_<versi>_x64_en-US.msi`
+- **Executable**: `src-tauri/target/release/aplikasi_absen.exe`
+
+## Alur Auto-Update (Supabase)
+
+1. Unggah berkas installer (`.exe` / `.msi`) ke Supabase Storage pada bucket `application`.
+2. Tambahkan baris baru di tabel `app_versions` dengan kolom:
+   - `version`: versi rilis baru (lebih tinggi dari versi klien)
+   - `description`: ringkasan perubahan
+   - `date`: tanggal rilis (`YYYY-MM-DD`)
+   - `url`: path berkas di storage (contoh: `application/Absen Kemenkum Babel_1.0.9_x64-setup.exe`) atau URL publik
+3. Klien akan mendeteksi pembaruan saat aplikasi dibuka atau melalui tombol **Check Update** di halaman Settings, lalu mengunduh dengan progress bar dan menjalankan installer secara otomatis.
+
+## Repositori
+
+https://github.com/RaisNafis/absen-kemenkum-babel

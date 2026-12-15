@@ -38,3 +38,9 @@ database/absensi.db
 database/absensi.db-journal
 database/absensi.db-wal
 database/absensi.db-shm
+
+# Media dan berkas upload absensi (disimpan lokal terisolasi, bukan di git)
+photos/
+src/uploads/
+uploads/
+

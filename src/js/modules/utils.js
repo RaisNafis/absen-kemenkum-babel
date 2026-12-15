@@ -53,10 +53,17 @@ export function formatFullIndoDateTime(dateObj) {
   return `${hari}, ${tgl} ${bln} ${thn} ${hh}:${mm} ${ampm}`;
 }
 
+const _timeFormatCache = new Map();
 export function formatTimeToAmPm(str) {
   if (!str || str === '-' || str === 'Belum Pulang' || str === 'Belum') return str;
+  const cached = _timeFormatCache.get(str);
+  if (cached !== undefined) return cached;
+
   const match = str.match(/(\d{1,2}):(\d{2})(?::\d{2})?(?:\s*(?:AM|PM|WIB))*/i);
-  if (!match) return str;
+  if (!match) {
+    _timeFormatCache.set(str, str);
+    return str;
+  }
 
   let hour = parseInt(match[1], 10);
   const ampmExisting = match[0].match(/(AM|PM)/i);
@@ -72,11 +79,18 @@ export function formatTimeToAmPm(str) {
 
   const hStr = String(hour).padStart(2, '0');
   const mStr = String(match[2]).padStart(2, '0');
-  return `${hStr}:${mStr} ${ampm}`;
+  const res = `${hStr}:${mStr} ${ampm}`;
+  _timeFormatCache.set(str, res);
+  return res;
 }
 
+const _dateTimeFormatCache = new Map();
 export function formatAbsenDateTime(recordDate, jamAbsenStr) {
   if (!jamAbsenStr || jamAbsenStr === '-' || jamAbsenStr === 'Belum Pulang' || jamAbsenStr.trim() === '') return '-';
+
+  const cacheKey = `${recordDate || ''}|${jamAbsenStr}`;
+  const cached = _dateTimeFormatCache.get(cacheKey);
+  if (cached !== undefined) return cached;
 
   try {
     let year = 2026, month = 11, day = 19;
@@ -114,7 +128,9 @@ export function formatAbsenDateTime(recordDate, jamAbsenStr) {
     const mmStr = String(month).padStart(2, '0');
     const ddStr = String(day).padStart(2, '0');
 
-    return `${mmStr}/${ddStr}/${year} ${hh}:${mm} ${ampm}`;
+    const res = `${mmStr}/${ddStr}/${year} ${hh}:${mm} ${ampm}`;
+    _dateTimeFormatCache.set(cacheKey, res);
+    return res;
   } catch (err) {
     console.warn('[formatAbsenDateTime] Format error:', err);
     return jamAbsenStr;
@@ -122,15 +138,67 @@ export function formatAbsenDateTime(recordDate, jamAbsenStr) {
 }
 
 export function renderStatusBadge(status) {
-  const s = (status || '').toLowerCase();
+  const s = (status || '').toLowerCase().trim();
   if (s === 'hadir') {
     return 'Hadir';
   }
-  if (s === 'terlambat' || s === 'telat') {
-    return 'Terlambat';
+  if (s === 'terlambat' || s === 'telat' || s === 'telat masuk') {
+    return '<span class="status-terlambat" style="color: #EF4444 !important; font-weight: 500;">Terlambat</span>';
+  }
+  if (s === 'tidak_hadir' || s === 'tidak hadir' || s.includes('tidak')) {
+    return '<span class="status-tidak-hadir" style="color: #EF4444 !important; font-weight: 500;">Tidak Hadir</span>';
+  }
+  if (s === 'libur') {
+    return '<span class="status-libur" style="color: #FACC15 !important; -webkit-text-fill-color: #FACC15 !important; font-weight: 600;">Libur</span>';
   }
   if (s === 'pulang_cepat') {
     return 'Pulang Cepat';
   }
   return status || '-';
+}
+
+/**
+ * Sanitasi string untuk mencegah XSS & kerusakan struktur DOM
+ * @param {any} val
+ * @returns {string}
+ */
+export function escapeHtml(val) {
+  if (val === null || val === undefined) return '';
+  return String(val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Menentukan label status absensi kedatangan ('Belum Hadir' vs 'Tidak Hadir')
+ * berdasarkan batas jam absensi datang (07:30).
+ * - Sebelum jam 07:30 pada hari ini: 'Belum Hadir'
+ * - Setelah jam 07:30 pada hari ini atau untuk tanggal lampau: 'Tidak Hadir'
+ * 
+ * @param {string|null} [targetDate] Tanggal format YYYY-MM-DD (opsional, default hari ini)
+ * @param {Date|null} [currentTime] Waktu saat ini (opsional, untuk testing)
+ * @returns {string} 'Belum Hadir' | 'Tidak Hadir'
+ */
+export function getAbsentStatusLabel(targetDate = null, currentTime = null) {
+  const now = currentTime instanceof Date ? currentTime : new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const effectiveDate = (targetDate && String(targetDate).trim()) || todayIso;
+
+  if (effectiveDate < todayIso) {
+    // Tanggal lampau: sesi absensi datang sudah berakhir
+    return 'Tidak Hadir';
+  }
+  if (effectiveDate > todayIso) {
+    // Tanggal masa depan: hari belum dimulai
+    return 'Belum Hadir';
+  }
+
+  // Tanggal hari ini: periksa apakah jam lokal saat ini sudah melewati batas 07:30
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const cutoffMinutes = 7 * 60 + 30; // 07:30 = 450 menit
+  return currentMinutes >= cutoffMinutes ? 'Tidak Hadir' : 'Belum Hadir';
 }

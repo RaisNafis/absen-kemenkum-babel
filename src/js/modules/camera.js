@@ -18,11 +18,26 @@ export class CameraService {
           this.stream.getTracks().forEach(t => t.stop());
         }
 
-        // Coba constraint bertingkat agar kompatibel dengan seluruh webcam (laptop / USB PC)
+        // Constraint kamera hemat daya: 640x480, frameRate ideal 15fps (menghemat CPU/GPU kamera)
         const constraintTiers = [
-          { video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false },
-          { video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
-          { video: true, audio: false }
+          {
+            video: {
+              width: { ideal: 640 },
+              height: { ideal: 480 },
+              frameRate: { ideal: 15, max: 20 },
+              facingMode: 'user',
+            },
+            audio: false,
+          },
+          {
+            video: {
+              width: { ideal: 640 },
+              height: { ideal: 480 },
+              frameRate: { ideal: 15, max: 20 },
+            },
+            audio: false,
+          },
+          { video: true, audio: false },
         ];
 
         let stream = null;
@@ -76,39 +91,73 @@ export class CameraService {
   }
 
   /**
-   * Mengambil snapshot frame gambar dari webcam
+   * Mengambil snapshot frame gambar dari webcam secara asinkron sebagai binary Blob
+   * Menggunakan canvas.toBlob yang berjalan asinkron di browser tanpa memblokir main thread
+   * @param {HTMLVideoElement} videoEl
+   * @param {HTMLCanvasElement} canvasEl
+   * @param {number} quality (default 0.7)
+   * @returns {Promise<Blob|null>}
    */
-  captureFrame(videoEl, canvasEl) {
-    if (videoEl && videoEl.videoWidth > 0 && canvasEl) {
-      // Optimasi ukuran foto absensi: skala max 480px, JPEG quality 0.7
-      const maxWidth = 480;
-      const scale = Math.min(1, maxWidth / videoEl.videoWidth);
-      const targetWidth = Math.round(videoEl.videoWidth * scale);
-      const targetHeight = Math.round(videoEl.videoHeight * scale);
-
-      canvasEl.width = targetWidth;
-      canvasEl.height = targetHeight;
-      const ctx = canvasEl.getContext('2d');
-      ctx.save();
-      // Balik cermin agar foto tersimpan normal
-      ctx.translate(targetWidth, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(videoEl, 0, 0, targetWidth, targetHeight);
-      ctx.restore();
-      return canvasEl.toDataURL('image/jpeg', 0.7);
+  async captureBlob(videoEl, canvasEl = null, quality = 0.7) {
+    if (!videoEl || videoEl.videoWidth <= 0) {
+      return null;
     }
 
-    // Kembalikan null jika kamera belum aktif/tidak ada frame (JANGAN gunakan logo dummy)
-    return null;
+    const canvas = canvasEl || document.createElement('canvas');
+    canvas.style.display = 'none';
+
+    // Skala resolusi foto absensi: max width 480px untuk efisiensi penyimpanan binary
+    const maxWidth = 480;
+    const scale = Math.min(1, maxWidth / videoEl.videoWidth);
+    const targetWidth = Math.round(videoEl.videoWidth * scale);
+    const targetHeight = Math.round(videoEl.videoHeight * scale);
+
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.save();
+    // Balik cermin agar foto tersimpan normal (tidak terbalik secara horizontal)
+    ctx.translate(targetWidth, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(videoEl, 0, 0, targetWidth, targetHeight);
+    ctx.restore();
+
+    return new Promise((resolve) => {
+      canvas.toBlob((blob) => resolve(blob), 'image/jpeg', quality);
+    });
   }
 
   /**
-   * Hentikan streaming webcam
+   * Wrapper kompatibilitas legacy untuk snapshot frame (mengembalikan string data URL jika diperlukan)
    */
-  stopCamera() {
+  async captureFrame(videoEl, canvasEl = null) {
+    const blob = await this.captureBlob(videoEl, canvasEl, 0.7);
+    if (!blob) return null;
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  /**
+   * Hentikan streaming webcam dan bebaskan resource hardware kamera
+   */
+  stopCamera(videoEl = null) {
     if (this.stream) {
-      this.stream.getTracks().forEach(track => track.stop());
+      this.stream.getTracks().forEach((track) => {
+        try {
+          track.stop();
+        } catch (e) {}
+      });
       this.stream = null;
+    }
+    const targetVideo = videoEl || document.getElementById('camera-video-stream');
+    if (targetVideo) {
+      targetVideo.srcObject = null;
     }
   }
 }
