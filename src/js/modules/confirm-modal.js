@@ -82,11 +82,52 @@ export class ConfirmModalController {
       if (this.btnCancel) this.btnCancel.textContent = cancelText;
 
       // Styling icon & tombol sesuai tipe
+      const trashSvg = `
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6h18"></path>
+          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+          <line x1="10" y1="11" x2="10" y2="17"></line>
+          <line x1="14" y1="11" x2="14" y2="17"></line>
+        </svg>
+      `;
+      const primarySvg = `
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 8 12 12 14 14"></polyline>
+        </svg>
+      `;
+
+      if (this.iconWrapper) {
+        if (type === 'danger') {
+          this.iconWrapper.className = 'w-12 h-12 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 flex items-center justify-center shrink-0';
+          this.iconWrapper.innerHTML = trashSvg;
+        } else {
+          this.iconWrapper.className = 'w-12 h-12 rounded-xl bg-[#121214] border border-[#27272A] text-white flex items-center justify-center shrink-0';
+          this.iconWrapper.innerHTML = primarySvg;
+        }
+      }
+
       if (this.btnProceed) {
+        const proceedSvg = this.btnProceed.querySelector('svg');
         if (type === 'danger') {
           this.btnProceed.className = 'h-10 px-6 text-xs font-bold rounded-xl bg-red-600 hover:bg-red-700 text-white flex items-center gap-2 shadow-lg shadow-red-900/30 transition-all cursor-pointer';
+          if (proceedSvg) {
+            proceedSvg.setAttribute('class', 'w-4 h-4 text-white');
+            proceedSvg.innerHTML = '<path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>';
+          }
+        } else if (type === 'warning') {
+          this.btnProceed.className = 'h-10 px-6 text-xs font-bold rounded-xl bg-amber-500 hover:bg-amber-400 text-[#09090B] flex items-center gap-2 shadow-md transition-all cursor-pointer';
+          if (proceedSvg) {
+            proceedSvg.setAttribute('class', 'w-4 h-4 text-[#09090B]');
+            proceedSvg.innerHTML = '<polyline points="20 6 9 17 4 12"></polyline>';
+          }
         } else {
           this.btnProceed.className = 'h-10 px-6 text-xs font-bold rounded-xl bg-white hover:bg-zinc-200 text-black flex items-center gap-2 shadow-md transition-all cursor-pointer';
+          if (proceedSvg) {
+            proceedSvg.setAttribute('class', 'w-4 h-4 text-black');
+            proceedSvg.innerHTML = '<polyline points="20 6 9 17 4 12"></polyline>';
+          }
         }
       }
 

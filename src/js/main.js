@@ -3,9 +3,6 @@
  * Mengelola inisialisasi tema, sesi terotentikasi, proteksi rute, dan controller aplikasi.
  */
 
-import '../assets/css/fonts.css';
-import '../assets/css/tailwind.css';
-import '../assets/css/styles.css';
 import './modules/toast.js';
 import { themeManager } from './theme.js';
 import { authController } from './auth.js';
@@ -28,7 +25,10 @@ export function updatePageTitle(tabName) {
     'employee-riwayat': 'Riwayat Absensi Saya | Absen Kemenkum Babel',
     'riwayat': 'Riwayat Absensi | Absen Kemenkum Babel',
     'pegawai': 'Data Pegawai | Absen Kemenkum Babel',
-    'users': 'Data Administrator | Absen Kemenkum Babel'
+    'users': 'Data Administrator | Absen Kemenkum Babel',
+    'management-hari': 'Management Hari | Absen Kemenkum Babel',
+    'face-detector': 'Face Detector | Absen Kemenkum Babel',
+    'settings': 'Settings | Absen Kemenkum Babel'
   };
   document.title = titles[tabName] || 'Absen Kemenkum Babel';
 }

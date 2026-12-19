@@ -65,16 +65,19 @@ export class CameraService {
           videoEl.play().catch(e => console.warn('Video play error:', e));
         }
         if (fallbackEl) fallbackEl.style.display = 'none';
+        return true;
       } else {
-        this.showFallback(fallbackEl, fallbackMsgEl, 'Perangkat peramban tidak mendukung WebRTC kamera');
+        this.showFallback(fallbackEl, fallbackMsgEl, 'Perangkat peramban tidak mendukung WebRTC kamera', videoEl);
+        return false;
       }
     } catch (err) {
       console.info('[Camera] Akses webcam fisik tidak tersedia/dibatasi:', err?.message);
-      this.showFallback(fallbackEl, fallbackMsgEl, 'Kamera belum aktif. Klik untuk mengizinkan akses kamera.');
+      this.showFallback(fallbackEl, fallbackMsgEl, 'Kamera belum aktif. Klik untuk mengizinkan akses kamera.', videoEl);
+      return false;
     }
   }
 
-  showFallback(fallbackEl, fallbackMsgEl, msg) {
+  showFallback(fallbackEl, fallbackMsgEl, msg, videoEl = null) {
     if (fallbackEl) {
       fallbackEl.style.display = 'flex';
       fallbackEl.style.cursor = 'pointer';
@@ -82,8 +85,8 @@ export class CameraService {
       if (!fallbackEl._retryBound) {
         fallbackEl._retryBound = true;
         fallbackEl.addEventListener('click', () => {
-          const videoEl = document.getElementById('camera-video-stream');
-          this.initCamera(videoEl, fallbackEl, fallbackMsgEl);
+          const targetVideo = videoEl || document.getElementById('camera-video-stream');
+          this.initCamera(targetVideo, fallbackEl, fallbackMsgEl);
         });
       }
     }

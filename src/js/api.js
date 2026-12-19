@@ -1159,6 +1159,120 @@ export class ApiService {
   }
 
   /**
+   * Ambil status absensi hari ini untuk employee pada tab Absen Otomatis
+   * @param {number} employeeId
+   * @param {string|null} date
+   */
+  static async getAutoAbsenTodayStatus(employeeId, date = null) {
+    try {
+      const empNum = Number(employeeId) || 0;
+      if (!empNum) return { success: false, error: 'ID pegawai tidak valid.' };
+      const res = await this.executeRequest(
+        'get_auto_absen_today_status',
+        { employeeId: empNum, employee_id: empNum, date },
+        false
+      );
+      if (res) return res;
+      const today = date || new Date().toISOString().slice(0, 10);
+      const found = MOCK_ATTENDANCES.find(
+        (a) => Number(a.employee_id) === empNum && (a.createdAt || '').startsWith(today)
+      );
+      return { success: true, data: found || null };
+    } catch (error) {
+      console.error('[ApiService] getAutoAbsenTodayStatus error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Ambil daftar leaderboard absensi hari ini untuk tab Absen Otomatis
+   * @param {string|null} date
+   */
+  static async getAutoAbsenTodayLeaderboard(date = null) {
+    try {
+      const res = await this.executeRequest(
+        'get_auto_absen_today_leaderboard',
+        { date },
+        false
+      );
+      if (res) return res;
+      const today = date || new Date().toISOString().slice(0, 10);
+      const items = MOCK_ATTENDANCES.filter(
+        (a) => (a.createdAt || '').startsWith(today) && (a.jam_absen_masuk || a.jam_absen_pulang)
+      );
+      return { success: true, data: items };
+    } catch (error) {
+      console.error('[ApiService] getAutoAbsenTodayLeaderboard error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Rekam absensi dari tab Absen Otomatis berdasarkan hasil face detector
+   * @param {any} payload
+   */
+  static async recordAutoAttendance(payload) {
+    try {
+      let fotoBytes = null;
+      if (payload.foto_blob instanceof Blob) {
+        const buf = await payload.foto_blob.arrayBuffer();
+        fotoBytes = Array.from(new Uint8Array(buf));
+      } else if (payload.foto_bytes) {
+        fotoBytes = Array.from(payload.foto_bytes);
+      }
+
+      const reqPayload = {
+        employee_id: Number(payload.employee_id),
+        tipe: payload.tipe,
+        jam: payload.jam,
+        foto_bytes: fotoBytes,
+        foto: payload.foto || null,
+      };
+
+      const tauriInvoke = ApiService.getTauriInvoke();
+      if (tauriInvoke) {
+        const res = await tauriInvoke('record_auto_attendance', { payload: reqPayload });
+        logPayloadSize('record_auto_attendance', res);
+        return res;
+      }
+
+      return await this.recordAttendance(payload);
+    } catch (error) {
+      console.error('[ApiService] recordAutoAttendance error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Reset / hapus absensi hari ini untuk tombol Absen Ulang di tab Absen Otomatis
+   * @param {number} employeeId
+   * @param {string|null} date
+   * @param {boolean} resetPulangOnly
+   */
+  static async resetAutoAttendance(employeeId, date = null, resetPulangOnly = false) {
+    try {
+      const empNum = Number(employeeId) || 0;
+      if (!empNum) return { success: false, error: 'ID pegawai tidak valid.' };
+      const res = await this.executeRequest(
+        'reset_auto_attendance',
+        {
+          employeeId: empNum,
+          employee_id: empNum,
+          date,
+          resetPulangOnly: Boolean(resetPulangOnly),
+          reset_pulang_only: Boolean(resetPulangOnly),
+        },
+        false
+      );
+      if (res) return res;
+      return { success: true, data: true };
+    } catch (error) {
+      console.error('[ApiService] resetAutoAttendance error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
    * Cadangkan berkas database SQLite (.db)
    */
   static async backupDatabase() {
@@ -1190,8 +1304,8 @@ export class ApiService {
         success: true,
         data: {
           update_available: false,
-          current_version: '1.0.9',
-          latest_version: '1.0.9',
+          current_version: '1.1.10',
+          latest_version: '1.1.10',
           download_url: '',
           last_checked: new Date().toISOString(),
         },
@@ -1219,7 +1333,7 @@ export class ApiService {
           supabase_url: 'https://ezfhxwlbsptwkcjvhpgj.supabase.co',
           supabase_secret_key: '',
           last_update_check: null,
-          current_version: '1.0.9',
+          current_version: '1.1.10',
           cached_update_info: null,
         },
       };
@@ -1311,6 +1425,144 @@ export class ApiService {
       return { success: true, message: 'Installer berhasil diluncurkan (Mock).' };
     } catch (error) {
       console.error('[ApiService] downloadAndInstallUpdate error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Ambil ringkasan Face Detector (Total Employee, Total Photos, dan isi enroll.dat)
+   */
+  static async getFaceDetectorSummary() {
+    try {
+      const res = await this.executeRequest('get_face_detector_summary', {}, false);
+      if (res) return res;
+
+      return {
+        success: true,
+        data: {
+          total_employees: 0,
+          total_photos: 0,
+          enrolled_count: 0,
+          enrolled_path: 'face_detector.dat',
+          photos_dir: 'photos',
+          models_ready: false,
+          people: [],
+        },
+      };
+    } catch (error) {
+      console.error('[ApiService] getFaceDetectorSummary error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Jalankan proses enroll dataset foto ke enroll.dat
+   */
+  static async enrollFaces() {
+    try {
+      const res = await this.executeRequest('enroll_faces', {}, false);
+      if (res) return res;
+      return { success: false, error: 'Fitur enroll hanya tersedia di mode desktop Tauri.' };
+    } catch (error) {
+      console.error('[ApiService] enrollFaces error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Ambil status & log background job enroll wajah
+   */
+  static async getEnrollJobStatus() {
+    try {
+      const res = await this.executeRequest('get_enroll_job_status', {}, false);
+      if (res) return res;
+      return { success: true, data: { running: false, percent: 0, logs: [], last_error: null } };
+    } catch (error) {
+      console.error('[ApiService] getEnrollJobStatus error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Bersihkan log background job enroll wajah
+   */
+  static async clearEnrollLogs() {
+    try {
+      const res = await this.executeRequest('clear_enroll_logs', {}, false);
+      if (res) return res;
+      return { success: true, data: true };
+    } catch (error) {
+      console.error('[ApiService] clearEnrollLogs error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Hentikan proses enroll wajah yang sedang berjalan di latar belakang
+   */
+  static async stopEnrollFaces() {
+    try {
+      const res = await this.executeRequest('stop_enroll_faces', {}, false);
+      if (res) return res;
+      return { success: false, error: 'Stop enroll hanya tersedia di mode desktop Tauri.' };
+    } catch (error) {
+      console.error('[ApiService] stopEnrollFaces error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Deteksi & cocokkan wajah dari frame kamera (base64 JPEG)
+   * @param {string} imageBase64
+   * @param {number} [threshold]
+   * @param {number} [margin]
+   */
+  static async detectFaceFrame(imageBase64, threshold = 0.45, margin = 0.05) {
+    try {
+      const res = await this.executeRequest(
+        'detect_face_frame',
+        { imageBase64, threshold, margin },
+        false
+      );
+      if (res) return res;
+      return { success: false, error: 'Deteksi frame hanya tersedia di mode desktop Tauri.' };
+    } catch (error) {
+      console.error('[ApiService] detectFaceFrame error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Analisis kualitas foto capture (skor deteksi, kualitas, blur, ukuran wajah, LOLOS)
+   * @param {string} imageBase64
+   */
+  static async analyzeRegisterFace(imageBase64) {
+    try {
+      const res = await this.executeRequest('analyze_register_face', { imageBase64 }, false);
+      if (res) return res;
+      return { success: false, error: 'Analisis foto hanya tersedia di mode desktop Tauri.' };
+    } catch (error) {
+      console.error('[ApiService] analyzeRegisterFace error:', error);
+      return { success: false, error: error?.message };
+    }
+  }
+
+  /**
+   * Simpan foto register ke folder register_foto dengan nama employee_<id>_XXXX.jpg
+   * @param {number} employeeId
+   * @param {string} imageBase64
+   */
+  static async saveRegisterFace(employeeId, imageBase64) {
+    try {
+      const res = await this.executeRequest(
+        'save_register_face',
+        { employeeId: Number(employeeId), imageBase64 },
+        false
+      );
+      if (res) return res;
+      return { success: false, error: 'Simpan register foto hanya tersedia di mode desktop Tauri.' };
+    } catch (error) {
+      console.error('[ApiService] saveRegisterFace error:', error);
       return { success: false, error: error?.message };
     }
   }

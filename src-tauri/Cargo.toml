@@ -1,6 +1,6 @@
 [package]
 name = "aplikasi_absen"
-version = "1.0.9"
+version = "1.1.10"
 description = "Absen Kemenkum Babel"
 authors = ["you"]
 edition = "2024"
@@ -28,6 +28,11 @@ sha2 = "0.10"
 argon2 = "0.6.0"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
 tokio = { version = "1", features = ["time", "rt"] }
+anyhow = "1"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+ndarray = "0.16"
+ort = "2.0.0-rc.15"
 
 
 [profile.dev.package.argon2]

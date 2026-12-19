@@ -1744,6 +1744,122 @@ pub fn get_employee_dashboard(
     })
 }
 
+/// Ambil satu record absensi hari ini milik pegawai tertentu (ringan untuk Absen Otomatis)
+pub fn get_employee_today_attendance(
+    employee_id: u64,
+    date_filter: Option<&str>,
+) -> Result<Option<AttendanceListItem>> {
+    let conn = get_connection()?;
+    let target_date = match date_filter {
+        Some(d) if !d.trim().is_empty() => d.trim().to_string(),
+        _ => conn.query_row("SELECT date('now', 'localtime')", [], |r| r.get(0))?,
+    };
+
+    let mut today_stmt = conn.prepare_cached(
+        "SELECT a.id, a.createdAt, a.jam_absen_masuk, a.jam_absen_pulang, a.employee_id, e.name, e.username
+         FROM attendance a
+         JOIN employee e ON a.employee_id = e.id
+         WHERE a.employee_id = ?1 AND (a.createdAt LIKE ?2 || '%' OR (a.createdAt >= ?2 || ' 00:00:00' AND a.createdAt < date(?2, '+1 day')))
+         ORDER BY a.createdAt DESC, a.id DESC LIMIT 1"
+    )?;
+    let today_attendance = today_stmt
+        .query_row(params![employee_id, target_date], map_attendance_list_row)
+        .ok();
+    Ok(today_attendance)
+}
+
+/// Ambil daftar absensi hari ini untuk leaderboard pada tab Absen Otomatis (urut paling cepat hadir)
+pub fn get_today_attendance_leaderboard(
+    date_filter: Option<&str>,
+) -> Result<Vec<AttendanceListItem>> {
+    let conn = get_connection()?;
+    let target_date = match date_filter {
+        Some(d) if !d.trim().is_empty() => d.trim().to_string(),
+        _ => conn.query_row("SELECT date('now', 'localtime')", [], |r| r.get(0))?,
+    };
+
+    let mut stmt = conn.prepare_cached(
+        "SELECT a.id, a.createdAt, a.jam_absen_masuk, a.jam_absen_pulang, a.employee_id, e.name, e.username
+         FROM attendance a
+         JOIN employee e ON a.employee_id = e.id
+         WHERE (a.createdAt LIKE ?1 || '%' OR (a.createdAt >= ?1 || ' 00:00:00' AND a.createdAt < date(?1, '+1 day')))
+           AND (
+             (a.jam_absen_masuk IS NOT NULL AND trim(a.jam_absen_masuk) NOT IN ('', '-'))
+             OR (a.jam_absen_pulang IS NOT NULL AND trim(a.jam_absen_pulang) NOT IN ('', '-', 'Belum Pulang'))
+           )
+         ORDER BY
+           CASE WHEN a.jam_absen_masuk IS NOT NULL AND trim(a.jam_absen_masuk) NOT IN ('', '-') THEN 0 ELSE 1 END ASC,
+           a.jam_absen_masuk ASC,
+           a.id ASC"
+    )?;
+    let rows = stmt
+        .query_map(params![target_date], map_attendance_list_row)?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(rows)
+}
+
+/// Reset / hapus data absensi hari ini untuk pegawai tertentu (fitur Absen Ulang di Absen Otomatis)
+pub fn reset_auto_attendance_today(
+    employee_id: u64,
+    date_filter: Option<&str>,
+    reset_pulang_only: bool,
+) -> Result<()> {
+    let mut conn = get_connection()?;
+    let target_date = match date_filter {
+        Some(d) if !d.trim().is_empty() => d.trim().to_string(),
+        _ => conn.query_row("SELECT date('now', 'localtime')", [], |r| r.get(0))?,
+    };
+
+    let row: Option<(i64, Option<String>, Option<String>, Option<String>)> = conn
+        .query_row(
+            "SELECT id, jam_absen_masuk, foto_absen_masuk, foto_absen_pulang
+             FROM attendance
+             WHERE employee_id = ?1
+               AND (createdAt LIKE ?2 || '%' OR (createdAt >= ?2 || ' 00:00:00' AND createdAt < date(?2, '+1 day')))
+             ORDER BY createdAt DESC, id DESC LIMIT 1",
+            params![employee_id, target_date],
+            |r| Ok((r.get(0)?, r.get(1).ok(), r.get(2).ok(), r.get(3).ok())),
+        )
+        .ok();
+
+    let Some((att_id, jam_masuk, f_masuk, f_pulang)) = row else {
+        return Ok(());
+    };
+
+    let has_masuk = jam_masuk
+        .as_deref()
+        .map(|s| !s.trim().is_empty() && s.trim() != "-")
+        .unwrap_or(false);
+
+    let photos_dir = get_photos_dir();
+    let remove_photo = |photo_opt: Option<String>| {
+        if let Some(s) = photo_opt {
+            let clean = s.strip_prefix("photos/").unwrap_or(&s);
+            let f = photos_dir.join(clean);
+            if f.exists() {
+                let _ = std::fs::remove_file(f);
+            }
+        }
+    };
+
+    let tx = conn.transaction()?;
+    if reset_pulang_only && has_masuk {
+        tx.execute(
+            "UPDATE attendance SET jam_absen_pulang = NULL, foto_absen_pulang = NULL WHERE id = ?1",
+            params![att_id],
+        )?;
+        tx.commit()?;
+        remove_photo(f_pulang);
+    } else {
+        tx.execute("DELETE FROM attendance WHERE id = ?1", params![att_id])?;
+        tx.commit()?;
+        remove_photo(f_masuk);
+        remove_photo(f_pulang);
+    }
+
+    Ok(())
+}
+
 /// Retrieve personal attendance records for a specific employee
 pub fn get_my_attendance(
     employee_id: u64,

@@ -2,10 +2,12 @@
 
 pub mod admin;
 pub mod auth;
+pub mod face;
 pub mod updater;
 
 pub use admin::*;
 pub use auth::*;
+pub use face::*;
 pub use updater::*;
 
 /// RAII timer to track command execution duration and log warning if > 20ms
@@ -29,6 +31,7 @@ impl<'a> Drop for CommandTimer<'a> {
         let threshold_ms: u128 = match self.name {
             "login" | "create_user" | "create_employee" | "update_user" | "update_employee"
             | "check_update" | "download_and_install_update" | "backup_database" | "optimize_database" => 500,
+            "get_admin_dashboard" | "get_employee_dashboard" | "get_attendance_page" | "get_my_attendance" => 250,
             _ => 50,
         };
         if elapsed.as_millis() > threshold_ms {

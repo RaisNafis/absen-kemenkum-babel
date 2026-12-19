@@ -2,14 +2,15 @@
 
 pub mod commands;
 pub mod db;
+pub mod face;
 pub mod models;
 
 use tauri::Manager;
 use commands::{
-    backup_database, check_update, cleanup_attendance_photos, create_employee, create_user, delete_attendance, delete_employee, delete_saved_account, delete_user, download_and_install_update, export_attendance_csv,
+    analyze_register_face, backup_database, check_update, cleanup_attendance_photos, clear_enroll_logs, create_employee, create_user, delete_attendance, delete_employee, delete_saved_account, delete_user, detect_face_frame, download_and_install_update, enroll_faces, export_attendance_csv,
     get_admin_dashboard, get_attendance_detail, get_attendance_page, get_attendance_photo, get_attendance_records,
-    get_dashboard_summary, get_employee_dashboard, get_employee_list, get_holidays, get_my_attendance, get_saved_accounts, get_update_settings, get_user_list,
-    is_authenticated, login, logout, optimize_database, record_attendance, save_saved_account, save_update_settings, show_main_window, start_updater_background_worker, update_employee, update_user, upsert_holiday, delete_holiday,
+    get_auto_absen_today_leaderboard, get_auto_absen_today_status, get_dashboard_summary, get_employee_dashboard, get_employee_list, get_enroll_job_status, get_face_detector_summary, get_holidays, get_my_attendance, get_saved_accounts, get_update_settings, get_user_list,
+    is_authenticated, login, logout, open_external_url, optimize_database, record_attendance, record_auto_attendance, reset_auto_attendance, save_register_face, save_saved_account, save_update_settings, show_main_window, start_updater_background_worker, stop_enroll_faces, update_employee, update_user, upsert_holiday, delete_holiday,
 };
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -108,6 +109,10 @@ pub fn run() {
             delete_attendance,
             export_attendance_csv,
             record_attendance,
+            record_auto_attendance,
+            reset_auto_attendance,
+            get_auto_absen_today_status,
+            get_auto_absen_today_leaderboard,
             get_user_list,
             create_user,
             update_user,
@@ -121,7 +126,16 @@ pub fn run() {
             check_update,
             get_update_settings,
             save_update_settings,
-            download_and_install_update
+            download_and_install_update,
+            open_external_url,
+            get_face_detector_summary,
+            get_enroll_job_status,
+            clear_enroll_logs,
+            enroll_faces,
+            stop_enroll_faces,
+            detect_face_frame,
+            analyze_register_face,
+            save_register_face
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

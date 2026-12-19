@@ -3,7 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: asset: https://asset.localhost; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; media-src 'self' blob: mediastream: data:; object-src 'none'; base-uri 'self';" />
     <title>Masuk | Absen Kemenkum Babel</title>
     <link rel="icon" type="image/png" href="assets/img/logokemenkum.png" />
     <script>
@@ -36,11 +35,11 @@
       // Cukup ubah nilai APP_VERSION di sini, seluruh antarmuka (Login, Sidebar,
       // Tautan Update, Alert Dialog) otomatis tersinkronisasi serempak.
       // ========================================================================
-      window.APP_VERSION = '1.0.9';
+      window.APP_VERSION = '1.1.10';
       window.APP_NAME = 'Absen Kemenkum Babel';
       (function() {
         function syncVersionNow() {
-          const v = window.APP_VERSION || '1.0.9';
+          const v = window.APP_VERSION || '1.1.10';
           const n = window.APP_NAME || 'Absen Kemenkum Babel';
           const loginSpan = document.querySelector('#login-app-version span');
           if (loginSpan) loginSpan.textContent = n + ' V.' + v;
@@ -58,7 +57,10 @@
         }
       })();
     </script>
-    <!-- CSS (fonts, tailwind, styles) diimpor via Vite entry point src/js/main.js -->
+    <!-- CSS dimuat langsung di head agar bebas FOUC dan tidak bergantung pada JS/HMR -->
+    <link rel="stylesheet" href="assets/css/fonts.css" />
+    <link rel="stylesheet" href="assets/css/tailwind.css" />
+    <link rel="stylesheet" href="assets/css/styles.css" />
     <style>
       /* Universal Typography: Inter UI Font */
       *, *::before, *::after, html, body, input, button, select, textarea {
@@ -1100,7 +1102,7 @@
         <!-- ================= SISI FORM: LOGIN ================= -->
         <div class="auth-form-side relative flex-1 min-w-0 h-full flex items-center justify-center p-6 md:p-12 bg-white text-slate-900 dark:bg-black dark:text-[#FFFFFF] z-10 overflow-y-auto transition-colors">
           <!-- Realtime Digital Clock pada Ujung Kanan Atas Form Login -->
-          <div id="login-realtime-clock" class="realtime-clock-card absolute top-6 right-6 md:top-8 md:right-10 z-20 shrink-0 flex items-center select-none" title="Waktu Sistem Realtime" style="position: absolute !important; top: 1.5rem !important; right: 2rem !important; z-index: 50 !important;">
+          <div id="login-realtime-clock" class="realtime-clock-card absolute top-6 right-6 md:top-8 md:right-10 z-20 shrink-0 flex flex-col items-end gap-1 select-none" title="Waktu Sistem Realtime" style="position: absolute !important; top: 1.5rem !important; right: 2rem !important; z-index: 50 !important;">
             <div class="time-ticker-wrapper flex items-center text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-white tracking-wider tabular-nums leading-none">
               <div class="time-slot" data-slot="h1"><span class="time-digit digit-current">0</span></div>
               <div class="time-slot" data-slot="h2"><span class="time-digit digit-current">0</span></div>
@@ -1114,6 +1116,7 @@
                 <span class="time-digit digit-current">AM</span>
               </div>
             </div>
+            <span class="realtime-clock-date text-xs font-medium text-slate-500 dark:text-[#A1A1AA] whitespace-nowrap"></span>
           </div>
 
           <!-- Tombol Ganti Tema (Disembunyikan sesuai permintaan pengguna) -->
@@ -1138,7 +1141,17 @@
             <!-- KONTAINER FORM LOGIN -->
             <div class="auth-views-container relative w-full flex flex-col justify-center">
               <div id="view-login" class="auth-view active w-full flex flex-col">
-                
+
+                <!-- Tab Underline: Login / Absen Otomatis -->
+                <div class="auth-mode-tabs" role="tablist" aria-label="Mode masuk">
+                  <button id="auth-tab-login" class="auth-mode-tab is-active" data-auth-pane="login" role="tab" aria-selected="true" aria-controls="pane-login" type="button">Login</button>
+                  <button id="auth-tab-auto-absen" class="auth-mode-tab" data-auth-pane="auto-absen" role="tab" aria-selected="false" aria-controls="pane-auto-absen" type="button">Absen Otomatis</button>
+                  <span id="auth-tab-indicator" class="auth-tab-indicator" aria-hidden="true"></span>
+                </div>
+
+                <!-- Pane Login -->
+                <div id="pane-login" class="auth-pane w-full flex flex-col" role="tabpanel" aria-labelledby="auth-tab-login">
+
                 <!-- Form Login (Desktop Clean Layout) -->
                 <form id="login-form" name="login" action="javascript:void(0);" method="POST" onsubmit="event.preventDefault();" class="auth-form flex flex-col w-full gap-5 py-4" autocomplete="off">
 
@@ -1306,6 +1319,75 @@
                   </div>
 
                 </form>
+                </div><!-- /#pane-login -->
+
+                <!-- Pane Absen Otomatis (UI kamera & preview deteksi wajah) -->
+                <div id="pane-auto-absen" class="auth-pane auth-pane-auto-absen w-full flex-col" role="tabpanel" aria-labelledby="auth-tab-auto-absen" style="display: none;">
+
+                  <div class="form-header mb-4">
+                    <h2 class="form-title text-2xl md:text-3xl font-bold tracking-tight text-slate-900 dark:text-[#F5F5F5]">Absen Otomatis</h2>
+                  </div>
+
+                  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start w-full">
+                    <!-- Kolom Kiri: Kamera, Keterangan, Status & Tombol Capture -->
+                    <div class="lg:col-span-7 flex flex-col min-w-0">
+                      <!-- Card Kamera dengan Overlay Canvas Deteksi -->
+                      <div id="auto-absen-camera-card" class="auto-absen-camera-card">
+                        <video id="auto-absen-video" class="auto-absen-video" autoplay playsinline muted></video>
+                        <canvas id="auto-absen-overlay" class="auto-absen-overlay" aria-hidden="true"></canvas>
+                        <div id="auto-absen-flash" class="auto-absen-flash" aria-hidden="true"></div>
+
+                        <!-- Fallback jika kamera tidak tersedia -->
+                        <div id="auto-absen-fallback" class="auto-absen-fallback" style="display: none;">
+                          <svg class="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                            <circle cx="12" cy="13" r="4"></circle>
+                          </svg>
+                          <p id="auto-absen-fallback-msg">Kamera belum aktif.</p>
+                        </div>
+                      </div>
+
+                      <!-- Keterangan Cara Penggunaan Absen Otomatis -->
+                      <div id="auto-absen-guide" class="auto-absen-guide">
+                        <p>Untuk absen arahkan tepat di depan kamera, lalu diam selama 3 detik</p>
+                      </div>
+
+                      <!-- Status Indikator Absensi (sama seperti Absen Manual Employee) -->
+                      <div id="auto-absen-status-banner" style="display: none;" class="w-full flex flex-col items-start gap-1.5 text-xs md:text-sm py-0.5 px-0.5 transition-all">
+                      </div>
+                    </div>
+
+                    <!-- Kolom Kanan: Leaderboard Absen Hari Ini -->
+                    <div class="lg:col-span-5 flex flex-col gap-3 min-w-0">
+                      <!-- Card Leaderboard Absen Hari Ini -->
+                      <div class="bg-[#08080A] border border-[#1E1E22] shadow-xl overflow-hidden flex flex-col h-[calc(100vh-175px)] min-h-[490px]">
+                        <div class="px-4 py-3 flex items-center justify-between gap-2 border-b border-[#1E1E22] shrink-0">
+                          <h3 class="text-sm font-bold text-[#F5F5F5]">Absen Hari Ini</h3>
+                          <span id="auto-absen-leaderboard-count" class="text-[11px] font-medium text-[#A1A1AA]">0 pegawai</span>
+                        </div>
+
+                        <div class="w-full flex-1 overflow-x-auto overflow-y-auto no-scrollbar bg-[#050507]">
+                          <table class="w-full text-left text-xs border-collapse">
+                            <thead class="sticky top-0 z-10">
+                              <tr>
+                                <th class="px-3 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-[11px] border-b border-[#1E1E22] w-10 text-center">No</th>
+                                <th class="px-3 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-[11px] border-b border-[#1E1E22]">Nama</th>
+                                <th class="px-3 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-[11px] border-b border-[#1E1E22] whitespace-nowrap">Absen Masuk</th>
+                                <th class="px-3 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-[11px] border-b border-[#1E1E22] whitespace-nowrap">Absen Pulang</th>
+                              </tr>
+                            </thead>
+                            <tbody id="auto-absen-leaderboard-tbody">
+                              <tr>
+                                <td colspan="4" class="px-4 py-6 text-center text-[#71717A] text-xs">Belum ada yang absen hari ini.</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                </div><!-- /#pane-auto-absen -->
 
               </div>
 
@@ -1316,7 +1398,7 @@
           <!-- Versi Aplikasi & Tautan Update pada Ujung Kanan Bawah Form Login -->
           <div id="login-app-version-box" class="login-app-version select-none" style="position: absolute !important; bottom: 1.5rem !important; right: 2rem !important; z-index: 50 !important;">
             <div id="login-app-version" class="version-text" title="Versi Aplikasi">
-              <span>Absen Kemenkum Babel V.1.0.9</span>
+              <span>Absen Kemenkum Babel V.1.1.10</span>
             </div>
             <button id="btn-login-update" class="login-update-link" type="button" title="Periksa Pembaruan" aria-label="Periksa Pembaruan Aplikasi" style="display: none !important;"></button>
           </div>
@@ -1418,6 +1500,18 @@
               </svg>
               <span class="sb-lbl">Management Hari</span>
             </button>
+            <button class="sb-item" data-tab="face-detector" data-tip="Face Detector" type="button">
+              <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                <path d="M9 9h.01"></path>
+                <path d="M15 9h.01"></path>
+              </svg>
+              <span class="sb-lbl">Face Detector</span>
+            </button>
             <button class="sb-item" data-tab="settings" data-tip="Settings" type="button">
               <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
@@ -1428,7 +1522,13 @@
           </div>
         </nav>
 
-        <!-- Tautan Repository GitHub di Atas Versi Aplikasi -->
+        <!-- Versi Aplikasi di Atas Border Profil Sidebar -->
+        <div class="sidebar-version shrink-0 flex items-center gap-2 select-none" title="Absen Kemenkum Babel V.1.1.10">
+          <img src="assets/img/logokemenkum.png" alt="Logo" class="w-3.5 h-3.5 object-contain shrink-0 opacity-80" />
+          <span class="sb-lbl version-text truncate">Absen Kemenkum Babel V.1.1.10</span>
+        </div>
+
+        <!-- Tautan Repository GitHub di Bawah Versi Aplikasi (Rata Kiri) -->
         <a href="https://github.com/RaisNafis/absen-kemenkum-babel" target="_blank" rel="noopener noreferrer" class="sidebar-repo-link shrink-0 flex items-center gap-2 select-none" title="Buka Repository GitHub">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
@@ -1439,12 +1539,6 @@
             <path d="M7 7h10v10"></path>
           </svg>
         </a>
-
-        <!-- Versi Aplikasi di Atas Border Profil Sidebar -->
-        <div class="sidebar-version shrink-0 flex items-center gap-2 select-none" title="Absen Kemenkum Babel V.1.0.9">
-          <img src="assets/img/logokemenkum.png" alt="Logo" class="w-3.5 h-3.5 object-contain shrink-0 opacity-80" />
-          <span class="sb-lbl version-text truncate">Absen Kemenkum Babel V.1.0.9</span>
-        </div>
 
         <!-- Tautan Update Versi (Text Link Bergaris Bawah di Bawah Versi) -->
         <div class="sidebar-update-link-wrapper shrink-0 select-none" style="display: none !important;">
@@ -2742,10 +2836,10 @@
             <!-- BARIS 1: STAT CARD (KIRI) & PREVIEW KALENDER INTERAKTIF (KANAN) -->
             <div class="mgmt-hari-layout grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <!-- KIRI: 1 STAT CARD (TOTAL HARI LIBUR) -->
-              <div class="stat-card p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-zinc-500 transition-all">
+              <div class="stat-card w-full max-w-[300px] p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-zinc-500 transition-all">
                 <div class="stat-header flex items-center justify-between gap-2">
                   <span class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Total Hari Libur</span>
-                  <div class="stat-icon-wrapper w-9 h-9 rounded-xl flex items-center justify-center bg-[#121214] text-yellow-400 border border-[#27272A] flex-shrink-0">
+                  <div class="stat-icon-wrapper w-9 h-9 rounded-xl flex items-center justify-center bg-[#121214] text-[#A1A1AA] border border-[#27272A] flex-shrink-0">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
                       <line x1="16" y1="2" x2="16" y2="6"></line>
@@ -2855,6 +2949,182 @@
             </div>
           </section>
 
+          <!-- TAB 4.6: FACE DETECTOR -->
+          <section id="tab-view-face-detector" class="tab-content-section" style="display: none; flex-direction: column; gap: 24px;">
+            <!-- HEADER HERO -->
+            <div class="tab-header-hero mb-1 flex flex-col gap-1 content-rise">
+              <h1 class="text-2xl font-bold tracking-tight text-white">Face Detector</h1>
+              <p class="text-xs sm:text-sm text-[#A1A1AA]">Pengaturan dan pemantauan deteksi wajah untuk presensi pegawai</p>
+            </div>
+
+            <!-- BARIS ATAS: STAT CARDS + BUTTONS (KIRI) & PREVIEW TERMINAL CMD LOGS (KANAN) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              <!-- KIRI: 4 STAT CARDS (EMPLOYEE, PHOTOS, DETECTOR MODEL, EMBEDDING MODEL) + ACTION BUTTONS -->
+              <div class="lg:col-span-6 flex flex-col justify-between gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="stat-card p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-zinc-500 transition-all">
+                    <div class="stat-header flex items-center justify-between gap-2">
+                      <span class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Total Employee</span>
+                      <div class="stat-icon-wrapper w-9 h-9 rounded-xl flex items-center justify-center bg-[#121214] text-[#A1A1AA] border border-[#27272A] flex-shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                          <circle cx="9" cy="7" r="4"></circle>
+                          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                      </div>
+                    </div>
+                    <div id="face-stat-total-employees" class="stat-value text-3xl font-extrabold text-[#F5F5F5] tracking-tight leading-none">0</div>
+                  </div>
+
+                  <div class="stat-card p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-zinc-500 transition-all">
+                    <div class="stat-header flex items-center justify-between gap-2">
+                      <span class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Total Photos (Dataset)</span>
+                      <div class="stat-icon-wrapper w-9 h-9 rounded-xl flex items-center justify-center bg-[#121214] text-[#A1A1AA] border border-[#27272A] flex-shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                          <polyline points="21 15 16 10 5 21"></polyline>
+                        </svg>
+                      </div>
+                    </div>
+                    <div id="face-stat-total-photos" class="stat-value text-3xl font-extrabold text-[#F5F5F5] tracking-tight leading-none">0</div>
+                  </div>
+
+                  <div class="stat-card p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-zinc-500 transition-all">
+                    <div class="stat-header flex items-center justify-between gap-2">
+                      <span class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Model Detector Face</span>
+                      <div class="stat-icon-wrapper w-9 h-9 rounded-xl flex items-center justify-center bg-[#121214] text-[#A1A1AA] border border-[#27272A] flex-shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                          <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                          <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                          <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                          <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                      </div>
+                    </div>
+                    <div class="flex flex-col gap-0.5 min-w-0">
+                      <div class="text-lg font-extrabold text-[#F5F5F5] tracking-tight leading-tight truncate">SCRFD-500M</div>
+                      <div id="face-stat-detector-model" class="text-[11px] font-mono text-[#A1A1AA] truncate" title="scrfd_500m.onnx">scrfd_500m.onnx</div>
+                    </div>
+                  </div>
+
+                  <div class="stat-card p-5 rounded-2xl bg-[#08080A] border border-[#1E1E22] shadow-xl flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-zinc-500 transition-all">
+                    <div class="stat-header flex items-center justify-between gap-2">
+                      <span class="stat-title text-xs font-semibold text-[#A1A1AA] leading-snug">Model Embedding</span>
+                      <div class="stat-icon-wrapper w-9 h-9 rounded-xl flex items-center justify-center bg-[#121214] text-[#A1A1AA] border border-[#27272A] flex-shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                          <rect x="9" y="9" width="6" height="6"></rect>
+                          <line x1="9" y1="1" x2="9" y2="4"></line>
+                          <line x1="15" y1="1" x2="15" y2="4"></line>
+                          <line x1="9" y1="20" x2="9" y2="23"></line>
+                          <line x1="15" y1="20" x2="15" y2="23"></line>
+                        </svg>
+                      </div>
+                    </div>
+                    <div class="flex flex-col gap-0.5 min-w-0">
+                      <div class="text-lg font-extrabold text-[#F5F5F5] tracking-tight leading-tight truncate">EdgeFace-S</div>
+                      <div id="face-stat-embedder-model" class="text-[11px] font-mono text-[#A1A1AA] truncate" title="edgeface_s_gamma_05.onnx">edgeface_s_gamma_05.onnx</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- ACTION BUTTONS (ENROLL, COBA DETEKSI MUKA, REGISTER FOTO) -->
+                <div class="flex flex-wrap items-center gap-3">
+                  <button id="btn-face-enroll" type="button" class="h-10 px-5 rounded-xl bg-white hover:bg-[#EDEDED] text-black text-xs font-bold inline-flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed min-w-[120px]">
+                    <svg class="enroll-btn-icon w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="17 8 12 3 7 8"></polyline>
+                      <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <span class="enroll-btn-spinner hidden w-4 h-4 border-2 border-black/25 border-t-black rounded-full animate-spin"></span>
+                    <span class="enroll-btn-label">Enroll</span>
+                  </button>
+
+                  <button id="btn-face-test-detect" type="button" class="h-10 px-5 rounded-xl bg-[#121214] hover:bg-[#18181B] border border-[#27272A] hover:border-zinc-500 text-[#F5F5F5] text-xs font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                      <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                      <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                      <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    <span>Coba Deteksi Muka</span>
+                  </button>
+
+                  <button id="btn-face-register-photo" type="button" class="h-10 px-5 rounded-xl bg-[#121214] hover:bg-[#18181B] border border-[#27272A] hover:border-zinc-500 text-[#F5F5F5] text-xs font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                      <circle cx="12" cy="13" r="4"></circle>
+                    </svg>
+                    <span>Register Foto</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- KANAN: TOGGLE TAB ABSEN OTOMATIS + CONSOLE PREVIEW -->
+              <div class="lg:col-span-6 flex flex-col gap-3">
+                <label for="face-toggle-auto-absen" class="p-3.5 rounded-2xl bg-[#08080A] border border-[#1E1E22] flex items-center justify-between gap-3 cursor-pointer select-none shrink-0">
+                  <div class="flex flex-col gap-0.5 min-w-0">
+                    <span class="text-xs font-semibold text-[#F5F5F5]">Tab Absen Otomatis (Form Login)</span>
+                    <span class="text-[11px] text-[#A1A1AA] truncate">Aktifkan untuk menampilkan tab Absen Otomatis di halaman login</span>
+                  </div>
+                  <div class="relative inline-flex items-center shrink-0">
+                    <input id="face-toggle-auto-absen" type="checkbox" checked class="sr-only peer" />
+                    <div class="w-10 h-5 bg-zinc-700 rounded-full peer peer-checked:bg-emerald-500 transition-colors duration-200 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-md after:transition-transform after:duration-200 peer-checked:after:translate-x-5"></div>
+                  </div>
+                </label>
+
+                <div class="flex-1 bg-[#050507] border border-[#1E1E22] shadow-xl overflow-hidden flex flex-col min-h-[210px] max-h-[260px]" style="border-radius: 0;">
+                  <div class="h-8 px-3.5 bg-[#0C0C0E] border-b border-[#1E1E22] flex items-center justify-between shrink-0 select-none">
+                    <div class="flex items-center gap-2">
+                      <span class="text-[11px] font-mono font-semibold text-zinc-300">Console Preview</span>
+                    </div>
+                    <button id="btn-face-terminal-clear" type="button" class="text-[10px] font-mono text-zinc-500 hover:text-zinc-200 transition-colors cursor-pointer">clear</button>
+                  </div>
+                  <div id="face-enroll-terminal-logs" class="flex-1 p-3 overflow-y-auto font-mono text-[11px] leading-relaxed text-zinc-300 select-text space-y-0.5">
+                    <div><span class="text-zinc-400">siap menjalankan enroll (scrfd_500m + edgeface_s_gamma_05)</span></div>
+                  </div>
+                  <div id="face-enroll-cmd-progress" class="hidden px-3 py-2 border-t border-[#1E1E22] bg-[#08080A] font-mono text-[11px] text-white whitespace-pre overflow-hidden text-ellipsis shrink-0">
+                    [░░░░░░░░░░░░░░░░░░░░]   0%
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TABLE DATA ENROLL.DAT -->
+            <div class="table-section rounded-2xl bg-[#08080A] border border-[#1E1E22] p-5 flex flex-col gap-4">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <h2 class="text-base font-bold text-[#F5F5F5]">Identitas Employee</h2>
+                  <p id="face-enroll-path-info" class="text-xs text-[#A1A1AA]">Daftar identitas wajah yang tersimpan di face_detector.dat</p>
+                </div>
+              </div>
+
+              <div class="table-floating-wrap w-full overflow-hidden rounded-xl border border-[#1E1E22]">
+                <div class="table-responsive w-full overflow-x-auto">
+                  <table class="modern-table w-full text-left text-sm border-collapse">
+                    <thead>
+                      <tr>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap" style="width: 110px;">Employee ID</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Username</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap">Name</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap text-center" style="width: 110px;">Total Foto</th>
+                        <th class="px-4 py-2 bg-[#0C0C0E] text-[#A1A1AA] font-semibold text-xs tracking-normal border-b border-[#1E1E22] whitespace-nowrap text-center" style="width: 100px;">Embedding</th>
+                      </tr>
+                    </thead>
+                    <tbody id="face-enroll-tbody">
+                      <!-- Dinamis via face-detector-tab.js -->
+                    </tbody>
+                  </table>
+                </div>
+                <div id="face-enroll-pagination" class="pagination-bar"></div>
+              </div>
+            </div>
+          </section>
+
           <!-- TAB 5: SETTINGS & PEMBARUAN SISTEM -->
           <section id="tab-view-settings" class="tab-content-section max-w-2xl" style="display: none; flex-direction: column; gap: 16px;">
             <!-- HEADER HERO SETTINGS -->
@@ -2875,7 +3145,7 @@
                   <div class="flex items-center gap-2 flex-wrap">
                     <h3 class="text-sm font-bold text-white tracking-tight">Status Versi Aplikasi</h3>
                     <span class="text-zinc-600 font-light">|</span>
-                    <span id="settings-current-version-badge" class="text-xs font-semibold text-zinc-200">V.1.0.9</span>
+                    <span id="settings-current-version-badge" class="text-xs font-semibold text-zinc-200">V.1.1.10</span>
                     <span class="text-zinc-600 font-light">|</span>
                     <span id="settings-update-status-badge" class="text-xs font-medium text-emerald-400">Versi Terbaru</span>
                   </div>
@@ -3257,6 +3527,183 @@
       </div>
     </div>
     </template>
+
+    <!-- MODAL PLAIN TEXT EMBEDDING -->
+    <div id="face-embedding-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 opacity-0 pointer-events-none transition-opacity duration-200">
+      <div class="modal-card relative w-full max-w-2xl bg-[#08080A] border border-[#222226] rounded-2xl shadow-2xl overflow-hidden flex flex-col p-5 sm:p-6 gap-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h3 id="face-embedding-modal-title" class="text-base font-bold text-white">Embedding</h3>
+          </div>
+          <button id="btn-close-face-embedding-modal" type="button" class="text-[#71717A] hover:text-white transition-colors cursor-pointer p-1" title="Tutup">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-end">
+            <button id="btn-copy-face-embedding" type="button" class="inline-flex items-center gap-1.5 bg-transparent border-0 p-0 text-xs font-medium text-[#A1A1AA] hover:text-white transition-colors cursor-pointer select-none">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Salin</span>
+            </button>
+          </div>
+          <textarea id="face-embedding-plaintext" readonly rows="10" class="show-scrollbar w-full bg-[#0C0C0E] border border-[#27272A] p-3 text-xs font-mono text-zinc-200 focus:outline-none resize-none select-all" style="border-radius: 0;"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button id="btn-done-face-embedding" type="button" class="h-9 px-4 rounded-xl bg-white hover:bg-[#EDEDED] text-xs font-bold text-black transition-colors cursor-pointer">Tutup</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL COBA DETEKSI MUKA (LIVE KAMERA + OVERLAY SCRFD & EDGEFACE) -->
+    <div id="face-detect-test-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 opacity-0 pointer-events-none transition-opacity duration-200">
+      <div class="modal-card relative w-full max-w-2xl bg-[#08080A] border border-[#222226] rounded-2xl shadow-2xl overflow-hidden flex flex-col p-5 sm:p-6 gap-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-white">Coba Deteksi Muka</h3>
+            <p class="text-xs text-[#A1A1AA] mt-0.5">Detector: scrfd_500m.onnx &bull; Embedding: edgeface_s_gamma_05.onnx</p>
+          </div>
+          <button id="btn-close-face-detect-modal" type="button" class="text-[#71717A] hover:text-white transition-colors cursor-pointer p-1" title="Tutup">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-black border border-[#222226]">
+          <video id="face-detect-test-video" class="absolute inset-0 w-full h-full object-cover" style="transform: scaleX(-1);" autoplay playsinline muted></video>
+          <canvas id="face-detect-test-overlay" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+          <div id="face-detect-test-fallback" class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-[#A1A1AA] bg-black" style="display: none;">
+            <svg class="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            <p id="face-detect-test-fallback-msg" class="text-xs">Kamera tidak tersedia.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 text-xs text-[#A1A1AA]">
+          <span id="face-detect-test-status">Menunggu kamera...</span>
+          <button id="btn-done-face-detect-modal" type="button" class="h-9 px-4 rounded-xl bg-white hover:bg-[#EDEDED] text-xs font-bold text-black transition-colors cursor-pointer">Tutup</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL REGISTER FOTO WAJAH KE FOLDER REGISTER_FOTO -->
+    <div id="face-register-photo-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 opacity-0 pointer-events-none transition-opacity duration-200 overflow-y-auto">
+      <div class="modal-card relative w-full max-w-4xl max-h-[90vh] overflow-y-auto my-auto mx-auto bg-[#08080A] border border-[#222226] rounded-2xl shadow-2xl flex flex-col p-4 sm:p-6 gap-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-white">Register Foto Wajah</h3>
+            <p class="text-xs text-[#A1A1AA] mt-0.5">Ambil foto wajah dan simpan ke folder lokal <span class="font-mono text-zinc-300">face_detector/register_photo</span></p>
+          </div>
+          <button id="btn-close-face-register-modal" type="button" class="text-[#71717A] hover:text-white transition-colors cursor-pointer p-1" title="Tutup">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+          <!-- KIRI: KAMERA LIVE / PREVIEW CAPTURE -->
+          <div class="md:col-span-7 flex flex-col gap-3">
+            <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-black border border-[#222226]">
+              <video id="face-register-video" class="absolute inset-0 w-full h-full object-cover" style="transform: scaleX(-1);" autoplay playsinline muted></video>
+              <canvas id="face-register-preview-canvas" class="hidden absolute inset-0 w-full h-full object-cover"></canvas>
+              <canvas id="face-register-overlay" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+              <div id="face-register-fallback" class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-[#A1A1AA] bg-black" style="display: none;">
+                <svg class="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+                <p id="face-register-fallback-msg" class="text-xs">Kamera tidak tersedia.</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button id="btn-face-register-capture" type="button" class="h-9 px-4 rounded-xl bg-white hover:bg-[#EDEDED] text-black text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+                <span>Capture</span>
+              </button>
+
+              <button id="btn-face-register-retake" type="button" class="hidden h-9 px-4 rounded-xl bg-[#121214] hover:bg-[#18181B] border border-[#27272A] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer">
+                <span>Ambil Ulang</span>
+              </button>
+
+              <button id="btn-face-register-save" type="button" disabled class="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer">
+                <span>Simpan ke register_photo</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- KANAN: RELASI EMPLOYEE + REVIEW FOTO (SKOR, KUALITAS, BLUR, UKURAN WAJAH, LOLOS) -->
+          <div class="md:col-span-5 flex flex-col gap-4">
+            <div class="pb-4 border-b border-[#1E1E22] flex flex-col gap-2">
+              <label for="face-emp-picker-trigger" class="text-xs font-semibold text-[#F5F5F5]">Pilih Employee (Relasi Employee ID)</label>
+              <input type="hidden" id="face-register-employee-select" value="" />
+              <div id="face-emp-picker" class="relative w-full">
+                <button id="face-emp-picker-trigger" type="button" class="w-full h-10 px-0 rounded-none bg-transparent border-0 border-b border-[#27272A] hover:border-zinc-400 text-xs text-white flex items-center justify-between gap-2 transition-colors cursor-pointer" style="border-radius: 0;" aria-haspopup="listbox" aria-expanded="false">
+                  <span id="face-emp-picker-label" class="truncate text-left">-- Pilih Employee --</span>
+                  <svg class="w-4 h-4 text-[#A1A1AA] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+
+                <div id="face-emp-picker-popover" class="hidden absolute left-0 right-0 top-full mt-1.5 z-40 rounded-xl bg-[#0E0E11] border border-[#27272A] shadow-2xl overflow-hidden flex-col">
+                  <div class="p-2 border-b border-[#1E1E22]">
+                    <div class="relative flex items-center">
+                      <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-zinc-500">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="11" cy="11" r="8"></circle>
+                          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                      </span>
+                      <input id="face-emp-search-input" type="text" placeholder="Cari ID, nama, atau username..." autocomplete="off" class="w-full h-8 pl-8 pr-2.5 rounded-lg bg-[#141418] border border-[#27272A] text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-zinc-500 transition-colors" />
+                    </div>
+                  </div>
+                  <div id="face-emp-option-list" role="listbox" class="flex flex-col max-h-[190px] overflow-y-auto p-1 gap-0.5">
+                    <!-- Diisi dinamis oleh face-detector-tab.js -->
+                  </div>
+                </div>
+              </div>
+              <p id="face-register-file-preview" class="text-[11px] text-[#A1A1AA] font-mono truncate">Nama file: -</p>
+            </div>
+
+            <div class="flex flex-col gap-3">
+              <h4 class="text-sm font-bold text-white">Review foto</h4>
+              <div class="grid grid-cols-2 gap-y-2.5 text-xs">
+                <span class="text-[#A1A1AA]">Skor deteksi</span>
+                <span id="face-reg-score" class="font-mono font-semibold text-white text-right">-</span>
+
+                <span class="text-[#A1A1AA]">Kualitas</span>
+                <span id="face-reg-quality" class="font-mono font-semibold text-white text-right">-</span>
+
+                <span class="text-[#A1A1AA]">Blur</span>
+                <span id="face-reg-blur" class="font-mono font-semibold text-white text-right">-</span>
+
+                <span class="text-[#A1A1AA]">Ukuran wajah</span>
+                <span id="face-reg-size" class="font-mono font-semibold text-white text-right">-</span>
+              </div>
+
+              <div class="pt-2 border-t border-[#1E1E22] flex items-center justify-between gap-2">
+                <span class="text-xs text-[#A1A1AA]">Status</span>
+                <span id="face-reg-status" class="text-xs font-bold text-[#A1A1AA]">Belum di-capture</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- ==========================================================================
          CUSTOM MODAL KONFIRMASI HAPUS (DARK LUXURY CONFIRMATION DIALOG)

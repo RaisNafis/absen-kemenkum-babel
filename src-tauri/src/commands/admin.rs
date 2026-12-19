@@ -378,6 +378,88 @@ pub fn record_attendance(
     }
 }
 
+/// Ambil status absensi hari ini untuk employee hasil face detector pada tab Absen Otomatis (tanpa perlu login)
+#[tauri::command]
+pub fn get_auto_absen_today_status(
+    employee_id: u64,
+    date: Option<String>,
+) -> Result<ApiResponse<Option<AttendanceListItem>>, String> {
+    let _timer = super::CommandTimer::new("get_auto_absen_today_status");
+    if employee_id == 0 {
+        return Ok(ApiResponse::error("ID pegawai tidak valid."));
+    }
+    if let Err(err) = validate_date_opt(date.as_deref()) {
+        return Ok(ApiResponse::error(err));
+    }
+    match db::get_employee_today_attendance(employee_id, date.as_deref()) {
+        Ok(item) => Ok(ApiResponse::success(item, "Berhasil memuat status absensi hari ini.")),
+        Err(err) => Ok(ApiResponse::error(format!("Gagal memuat status absensi: {}", err))),
+    }
+}
+
+/// Ambil daftar leaderboard absensi hari ini untuk tab Absen Otomatis (tanpa perlu login)
+#[tauri::command]
+pub fn get_auto_absen_today_leaderboard(
+    date: Option<String>,
+) -> Result<ApiResponse<Vec<AttendanceListItem>>, String> {
+    let _timer = super::CommandTimer::new("get_auto_absen_today_leaderboard");
+    if let Err(err) = validate_date_opt(date.as_deref()) {
+        return Ok(ApiResponse::error(err));
+    }
+    match db::get_today_attendance_leaderboard(date.as_deref()) {
+        Ok(items) => Ok(ApiResponse::success(items, "Berhasil memuat leaderboard absensi hari ini.")),
+        Err(err) => Ok(ApiResponse::error(format!("Gagal memuat leaderboard absensi: {}", err))),
+    }
+}
+
+/// Merekam absensi dari tab Absen Otomatis berdasarkan employee_id hasil deteksi wajah (tanpa perlu login)
+#[tauri::command]
+pub fn record_auto_attendance(
+    payload: crate::models::RecordAttendanceRequest,
+) -> Result<ApiResponse<AttendanceDetail>, String> {
+    let _timer = super::CommandTimer::new("record_auto_attendance");
+    if payload.employee_id == 0 {
+        return Ok(ApiResponse::error("Pegawai tidak dikenali. Pastikan wajah terdeteksi."));
+    }
+    if let Err(err) = validate_attendance_type(&payload.tipe) {
+        return Ok(ApiResponse::error(err));
+    }
+    if let Err(err) = validate_photo_size(payload.foto_bytes.as_deref()) {
+        return Ok(ApiResponse::error(err));
+    }
+
+    match db::record_attendance(&payload) {
+        Ok(detail) => Ok(ApiResponse::success(detail, "Absensi berhasil dicatat.")),
+        Err(err) => {
+            db::log_error("record_auto_attendance", &err.to_string());
+            Ok(ApiResponse::error(db::to_user_friendly_error(&err)))
+        }
+    }
+}
+
+/// Reset / hapus absensi hari ini milik pegawai dari tab Absen Otomatis (tombol Absen Ulang)
+#[tauri::command]
+pub fn reset_auto_attendance(
+    employee_id: u64,
+    date: Option<String>,
+    reset_pulang_only: Option<bool>,
+) -> Result<ApiResponse<bool>, String> {
+    let _timer = super::CommandTimer::new("reset_auto_attendance");
+    if employee_id == 0 {
+        return Ok(ApiResponse::error("ID pegawai tidak valid."));
+    }
+    if let Err(err) = validate_date_opt(date.as_deref()) {
+        return Ok(ApiResponse::error(err));
+    }
+    match db::reset_auto_attendance_today(employee_id, date.as_deref(), reset_pulang_only.unwrap_or(false)) {
+        Ok(()) => Ok(ApiResponse::success(true, "Data absensi berhasil direset.")),
+        Err(err) => {
+            db::log_error("reset_auto_attendance", &err.to_string());
+            Ok(ApiResponse::error(db::to_user_friendly_error(&err)))
+        }
+    }
+}
+
 /// Ambil daftar seluruh user terdaftar di tabel users (terpaginasi + stats + addition_log)
 #[tauri::command]
 pub fn get_user_list(

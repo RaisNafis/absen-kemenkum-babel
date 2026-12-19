@@ -483,6 +483,44 @@ pub fn start_updater_background_worker(app_handle: AppHandle) {
     });
 }
 
+/// Command IPC: Buka URL eksternal di browser default sistem (Chrome / default browser)
+#[tauri::command]
+pub fn open_external_url(url: String) -> Result<ApiResponse<bool>, String> {
+    let trimmed = url.trim();
+    if !trimmed.starts_with("https://") && !trimmed.starts_with("http://") {
+        return Ok(ApiResponse::error("URL tidak valid."));
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", trimmed])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map_err(|e| format!("Gagal membuka browser: {}", e))?;
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| format!("Gagal membuka browser: {}", e))?;
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| format!("Gagal membuka browser: {}", e))?;
+    }
+
+    Ok(ApiResponse::success(true, "Browser dibuka."))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

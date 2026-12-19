@@ -9,7 +9,7 @@ import { updaterService } from './services/updater-service.js';
 // 1. Variabel Global Tunggal Versi Aplikasi (Ubah di sini)
 export const APP_VERSION = (typeof window !== 'undefined' && window.APP_VERSION) 
   ? window.APP_VERSION 
-  : '1.0.9';
+  : '1.1.10';
 
 export const APP_NAME = (typeof window !== 'undefined' && window.APP_NAME) 
   ? window.APP_NAME 

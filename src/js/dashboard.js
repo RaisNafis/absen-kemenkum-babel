@@ -30,6 +30,7 @@ import { RiwayatTab } from './tabs/riwayat-tab.js';
 import { PegawaiTab } from './tabs/pegawai-tab.js';
 import { UsersTab } from './tabs/users-tab.js';
 import { ManagementHariTab } from './tabs/management-hari-tab.js';
+import { FaceDetectorTab } from './tabs/face-detector-tab.js';
 import { SettingsTab } from './tabs/settings-tab.js';
 import { EmployeeAbsenTab } from './tabs/employee-absen-tab.js';
 import { updaterService } from './services/updater-service.js';
@@ -184,6 +185,7 @@ export class DashboardController {
     this.pegawaiTab = new PegawaiTab(this);
     this.usersTab = new UsersTab(this);
     this.managementHariTab = new ManagementHariTab(this);
+    this.faceDetectorTab = new FaceDetectorTab(this);
     this.settingsTab = new SettingsTab(this);
     this.employeeAbsenTab = new EmployeeAbsenTab(this);
   }
@@ -753,6 +755,27 @@ export class DashboardController {
       });
     }
 
+    const repoLinks = document.querySelectorAll('.sidebar-repo-link');
+    repoLinks.forEach((link) => {
+      if (link._hasRepoClickBound) return;
+      link._hasRepoClickBound = true;
+      link.addEventListener('click', async (e) => {
+        const href = link.getAttribute('href');
+        if (!href) return;
+        e.preventDefault();
+        const tauriInvoke = window.__TAURI__?.core?.invoke;
+        if (typeof tauriInvoke === 'function') {
+          try {
+            await tauriInvoke('open_external_url', { url: href });
+            return;
+          } catch (err) {
+            console.warn('[Dashboard] Gagal membuka URL via Tauri:', err);
+          }
+        }
+        window.open(href, '_blank', 'noopener,noreferrer');
+      });
+    });
+
     const btnMobileLogout = document.getElementById('btn-mobile-logout');
     if (btnMobileLogout) {
       btnMobileLogout.addEventListener('click', () => this.handleLogout());
@@ -1282,7 +1305,7 @@ export class DashboardController {
     if (this.currentUser) {
       if (this.currentUser.role === 'admin' && (tabName === 'employee-absen' || tabName === 'employee-riwayat')) {
         tabName = 'dashboard';
-      } else if (this.currentUser.role === 'employee' && (tabName === 'dashboard' || tabName === 'riwayat' || tabName === 'pegawai' || tabName === 'users' || tabName === 'management-hari' || tabName === 'settings')) {
+      } else if (this.currentUser.role === 'employee' && (tabName === 'dashboard' || tabName === 'riwayat' || tabName === 'pegawai' || tabName === 'users' || tabName === 'management-hari' || tabName === 'face-detector' || tabName === 'settings')) {
         tabName = 'employee-absen';
       }
     }
@@ -1328,6 +1351,7 @@ export class DashboardController {
       'pegawai': this.ensureTabView('pegawai'),
       'users': this.ensureTabView('users'),
       'management-hari': this.ensureTabView('management-hari'),
+      'face-detector': this.ensureTabView('face-detector'),
       'settings': this.ensureTabView('settings'),
     };
 
@@ -1401,6 +1425,9 @@ export class DashboardController {
       if (tabName === 'management-hari') {
         await this.managementHariTab.loadHolidays();
       }
+      if (tabName === 'face-detector') {
+        await this.faceDetectorTab.loadSummary();
+      }
       if (tabName === 'dashboard') {
         getDetailModal().catch(() => {});
         await this.ensureChartLoaded();
@@ -1454,6 +1481,8 @@ export class DashboardController {
         await this.loadUsers();
       } else if (this.activeTab === 'management-hari') {
         await this.managementHariTab.loadHolidays();
+      } else if (this.activeTab === 'face-detector') {
+        await this.faceDetectorTab.loadSummary();
       } else if (this.activeTab === 'settings') {
         await this.settingsTab.loadSettings();
       }

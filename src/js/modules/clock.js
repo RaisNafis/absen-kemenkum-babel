@@ -11,6 +11,13 @@
  * 6. Event listener callback onTick terpusat untuk komponen aplikasi lain.
  */
 
+const dateFormatter = new Intl.DateTimeFormat('id-ID', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
 export class RealtimeClock {
   constructor() {
     this.instances = new Map(); // containerEl -> { slots, currentValues }
@@ -87,7 +94,8 @@ export class RealtimeClock {
         }
       });
 
-      this.instances.set(container, { slots, currentValues });
+      const dateEl = container.querySelector('.realtime-clock-date');
+      this.instances.set(container, { slots, currentValues, dateEl, lastDateStr: '' });
     });
   }
 
@@ -139,9 +147,16 @@ export class RealtimeClock {
       ampm: ampm
     };
 
+    const dateStr = dateFormatter.format(now);
+
     for (const [container, instData] of this.instances) {
       // Lewati kontainer yang tidak terlihat (misal tab yang sedang disembunyikan)
       if (container.offsetParent === null && !immediate) continue;
+
+      if (instData.dateEl && instData.lastDateStr !== dateStr) {
+        instData.lastDateStr = dateStr;
+        instData.dateEl.textContent = dateStr;
+      }
 
       for (const [key, val] of Object.entries(values)) {
         // Update hanya jika digit berubah

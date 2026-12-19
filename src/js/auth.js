@@ -6,6 +6,7 @@
 import { ApiService } from './api.js';
 import { sessionManager } from './session.js';
 import { realtimeClock } from './modules/clock.js';
+import { initAuthTabs, stopAutoAbsenCamera } from './modules/auth-tabs.js';
 import { escapeHtml } from './modules/utils.js';
 import { updaterService } from './services/updater-service.js';
 
@@ -52,6 +53,7 @@ export class AuthController {
       this.bindEvents();
       this.initialized = true;
     }
+    initAuthTabs();
     this.resetState();
     realtimeClock.init();
   }
@@ -60,8 +62,10 @@ export class AuthController {
    * Reset total state tombol, input, error, dan flag submission saat logout
    */
   handleLogoutCleanState() {
+    stopAutoAbsenCamera();
     this.showAuthView();
     this.resetState(true);
+    initAuthTabs();
   }
 
   resetState(clearUsername = false) {
@@ -404,6 +408,7 @@ export class AuthController {
       } catch (_) {}
 
       // Berpindah ke Dashboard tanpa delay buatan
+      stopAutoAbsenCamera();
       this.hideAuthView();
       this.resetState();
 
