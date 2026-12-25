@@ -90,6 +90,33 @@ Output hasil build berada di:
 - **MSI (WiX)**: `src-tauri/target/release/bundle/msi/Absen Kemenkum Babel_<versi>_x64_en-US.msi`
 - **Executable**: `src-tauri/target/release/aplikasi_absen.exe`
 
+### 3. Build & Jalankan di macOS
+
+#### Opsi A: Build via GitHub Actions (dari Windows tanpa Mac)
+1. Buka tab **Actions** di repositori GitHub → pilih **Build macOS Desktop** → klik **Run workflow**.
+2. Setelah selesai, unduh artifact **`absen-kemenkum-babel-macos`** (berisi `.dmg` dan `.app` universal untuk Intel & Apple Silicon).
+3. Buka `.dmg` dan seret `Absen Kemenkum Babel.app` ke folder **Applications**.
+4. Jika muncul peringatan developer tidak dikenal saat pertama kali dibuka, jalankan di Terminal Mac:
+   ```bash
+   xattr -cr "/Applications/Absen Kemenkum Babel.app"
+   ```
+
+#### Opsi B: Build / Run Langsung di MacBook
+Prasyarat di MacBook: Xcode Command Line Tools (`xcode-select --install`), Node.js, dan Rust.
+
+```bash
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+npm install
+
+# Jalankan mode dev di MacBook
+npm run tauri dev
+
+# Build Universal Binary (.app & .dmg)
+npx tauri build --target universal-apple-darwin
+```
+
+Output build berada di `src-tauri/target/universal-apple-darwin/release/bundle/` (`macos/*.app` dan `dmg/*.dmg`).
+
 ## Alur Auto-Update (Supabase)
 
 1. Unggah berkas installer (`.exe` / `.msi`) ke Supabase Storage pada bucket `application`.
@@ -103,3 +130,4 @@ Output hasil build berada di:
 ## Repositori
 
 https://github.com/RaisNafis/absen-kemenkum-babel
+"# absenv2" 
